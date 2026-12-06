@@ -73,6 +73,20 @@ already applied to the `kasmun-hq` project:
 
 A fresh project needs them run in that order.
 
+### Checks
+
+```bash
+SESSION_SECRET=... AI_API_KEY=stub npm run smoke
+```
+
+Two offline suites, no network and no database. `scripts/smoke.ts` covers
+password and code hashing, the sealed copy of a code, session tokens, reading a
+code a human mistyped, and the six question sets. `scripts/score.smoke.mts`
+stubs the provider and covers what happens to whatever a model returns —
+fenced JSON, prose around it, scores over the maximum, negatives, strings,
+nulls, missing dimensions, a 500 — and asserts that no input of any kind
+produces a verdict other than accept or review.
+
 ---
 
 ## First run

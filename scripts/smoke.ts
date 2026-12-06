@@ -1,0 +1,78 @@
+/* Offline checks for the parts that are easy to get subtly wrong and hard to
+   notice: password and code hashing, the sealed copy of a code, session
+   tokens, code normalisation, and the scorer's handling of whatever a model
+   hands back. No network and no database — run it with:
+
+     SESSION_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
+       npx tsx --conditions=react-server scripts/smoke.ts                                           */
+
+import {
+  hashSecret, verifySecret, lookupHash, seal, unseal,
+  randomCodeBody, signToken, readToken,
+} from "../src/lib/crypto";
+import { normalise } from "../src/lib/codes";
+import { questionsOf, ROLES, CODE_PREFIX } from "../src/lib/forms";
+
+let failed = 0;
+const ok = (name: string, cond: boolean, extra = "") => {
+  console.log(`${cond ? "  ok  " : "FAIL  "}${name}${extra ? `  — ${extra}` : ""}`);
+  if (!cond) failed++;
+};
+
+console.log("\npasswords and codes");
+const h = hashSecret("correct horse battery staple");
+ok("a password verifies against its own hash", verifySecret("correct horse battery staple", h));
+ok("a wrong password does not", !verifySecret("Correct horse battery staple", h));
+ok("hashing twice gives different salts", hashSecret("x") !== hashSecret("x"));
+ok("an empty stored hash never verifies", !verifySecret("anything", ""));
+ok("a malformed stored hash does not throw", !verifySecret("anything", "garbage"));
+
+console.log("\nthe keyed lookup");
+ok("the same code gives the same lookup", lookupHash("KAS-DEL-7F3K2") === lookupHash("KAS-DEL-7F3K2"));
+ok("a different code gives a different one", lookupHash("KAS-DEL-7F3K2") !== lookupHash("KAS-DEL-7F3K3"));
+ok("the lookup is not the code", !lookupHash("KAS-DEL-7F3K2").includes("7F3K2"));
+
+console.log("\nthe sealed copy");
+const sealed = seal("KAS-CHR-M9QW4");
+ok("unseals to the original", unseal(sealed) === "KAS-CHR-M9QW4");
+ok("the sealed text does not contain it", !sealed.includes("M9QW4"));
+ok("sealing twice gives different ciphertext", seal("same") !== seal("same"));
+ok("a tampered seal returns null, not a throw", unseal(sealed.slice(0, -4) + "AAAA") === null);
+ok("nonsense returns null", unseal("not-a-seal") === null);
+
+console.log("\ngenerated code bodies");
+const bodies = Array.from({ length: 4000 }, () => randomCodeBody());
+ok("all five characters long", bodies.every((b) => b.length === 5));
+ok("never uses I, O, 0, 1 or L", bodies.every((b) => !/[IO01L]/.test(b)));
+ok("not all identical", new Set(bodies).size > 3900, `${new Set(bodies).size} distinct of 4000`);
+
+console.log("\nreading a code a human typed");
+const want = "KAS-DEL-7F3K2";
+for (const typed of [
+  "KAS-DEL-7F3K2", "kas-del-7f3k2", "  kas del 7f3k2  ",
+  "kasdel7f3k2", "KAS–DEL–7F3K2", "KAS_DEL_7F3K2",
+]) ok(`"${typed}" reads as ${want}`, normalise(typed) === want, normalise(typed));
+
+console.log("\nsession tokens");
+const tok = signToken({ sub: "abc", tier: "super" }, 60);
+const read = readToken<{ sub: string; tier: string }>(tok);
+ok("round-trips the payload", read?.sub === "abc" && read?.tier === "super");
+ok("a tampered token is rejected", readToken(tok.slice(0, -3) + "zzz") === null);
+ok("undefined is rejected", readToken(undefined) === null);
+ok("an expired token is rejected", readToken(signToken({ sub: "a" }, -10)) === null);
+
+console.log("\nthe six forms");
+for (const r of ROLES) {
+  const qs = questionsOf(r);
+  const ids = qs.map((q) => q.id);
+  ok(`${r}: has questions`, qs.length > 0, `${qs.length}`);
+  ok(`${r}: no duplicate question ids`, new Set(ids).size === ids.length);
+  ok(`${r}: asks for a name and an email`, ids.includes("name") && ids.includes("email"));
+  ok(`${r}: has a code prefix`, Boolean(CODE_PREFIX[r]), CODE_PREFIX[r]);
+}
+const booth = questionsOf("booth");
+ok("the booth form is bilingual", booth.some((q) => "qAr" in q && q.qAr));
+ok("the other forms are not", !questionsOf("delegate").some((q) => "qAr" in q && q.qAr));
+
+console.log(failed === 0 ? "\nall checks passed\n" : `\n${failed} CHECK(S) FAILED\n`);
+process.exit(failed === 0 ? 0 : 1);

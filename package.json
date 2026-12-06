@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "eb:hash": "node scripts/eb-hash.mjs"
+    "eb:hash": "node scripts/eb-hash.mjs",
+    "smoke": "tsx --conditions=react-server scripts/smoke.ts && tsx --conditions=react-server scripts/score.smoke.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -27,6 +28,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   },
   "engines": {
