@@ -369,18 +369,22 @@ export async function saveAi(form: FormData): Promise<void> {
    time they sign in. The second is safer — nobody has to send a password —
    but the first is what a board handing out logins in person actually wants,
    so both are offered and the roster says which state each account is in. */
-export async function addMember(form: FormData): Promise<void> {
+/* Returns a Result rather than void, because this used to fail in silence:
+   the upsert was rejected and the page just redrew without the new person on
+   it, with nothing anywhere to say why. */
+export async function addMember(_: Result, form: FormData): Promise<Result> {
   const me = await requireSuper();
   const email = str(form, "email").toLowerCase();
   const name = str(form, "name");
   const password = String(form.get("password") ?? "");
-  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
+  if (!name) return { error: "a name, please" };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "that is not an email address" };
   /* A password is required, not optional. Creating an account without one used
      to leave it claimable by whoever typed the address first; now the admin
      chooses it here and tells the person themselves. */
-  if (password.length < 10) return;   // the form says the same
+  if (password.length < 10) return { error: "give them a password of at least 10 characters" };
 
-  await db().from("eb_members").upsert(
+  const { error } = await db().from("eb_members").upsert(
     {
       name,
       email,
@@ -392,8 +396,14 @@ export async function addMember(form: FormData): Promise<void> {
     },
     { onConflict: "email" },
   );
+  if (error) {
+    console.error("adding a board member failed", error);
+    return { error: `could not save them: ${error.message}` };
+  }
+
   await log(me.email, "eb.member_added", { detail: { email, tier: str(form, "tier") } });
   revalidatePath("/eb/roster");
+  return { ok: true, note: `${name} can sign in now — send them the password yourself.` };
 }
 
 export async function setMemberActive(form: FormData): Promise<void> {
@@ -410,19 +420,24 @@ export async function setMemberActive(form: FormData): Promise<void> {
 /* The super-admin sets the new password and passes it on. There is no option
    to blank it: an account with no password cannot be signed into, and leaving
    one in that state used to mean whoever typed the address first owned it. */
-export async function resetMemberPassword(form: FormData): Promise<void> {
+export async function resetMemberPassword(_: Result, form: FormData): Promise<Result> {
   const me = await requireSuper();
   const id = str(form, "id");
   const password = String(form.get("password") ?? "");
-  if (password.length < 10) return;
+  if (password.length < 10) return { error: "at least 10 characters" };
 
-  await db().from("eb_members").update({
+  const { error } = await db().from("eb_members").update({
     password_hash: hashSecret(password),
     must_change: true,
   }).eq("id", id);
+  if (error) {
+    console.error("resetting a board password failed", error);
+    return { error: `could not change it: ${error.message}` };
+  }
 
   await log(me.email, "eb.password_reset", { subjectType: "eb_member", subjectId: id });
   revalidatePath("/eb/roster");
+  return { ok: true, note: "changed — tell them the new one." };
 }
 
 

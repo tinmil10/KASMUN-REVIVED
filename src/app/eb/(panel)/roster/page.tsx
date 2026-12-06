@@ -4,7 +4,8 @@ import { Tag } from "@/components/brand/Tag";
 import { db } from "@/lib/supabase/server";
 import { hasDb } from "@/lib/env.server";
 import { getEbSession } from "@/lib/session";
-import { addMember, resetMemberPassword, setMemberActive } from "@/app/eb/actions";
+import { setMemberActive } from "@/app/eb/actions";
+import { AddMember, ResetPassword } from "@/components/eb/RosterForms";
 
 type Member = {
   id: string; name: string; email: string; department: string | null;
@@ -31,39 +32,7 @@ export default async function Roster() {
 
       <section className="panel mt-8 p-6">
         <h2 className="t-label mb-4 text-[12px] text-gold">add someone</h2>
-        <form action={addMember} className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-6">
-          <label className="flex flex-col gap-1">
-            <span className="t-label text-[10px] text-white/45">name</span>
-            <input name="name" required className="field t-keepcase" />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="t-label text-[10px] text-white/45">email</span>
-            <input name="email" type="email" required className="field t-keepcase" />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="t-label text-[10px] text-white/45">department</span>
-            <input name="department" className="field t-keepcase" />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="t-label text-[10px] text-white/45">access</span>
-            <select name="tier" defaultValue="secretariat" className="field t-keepcase">
-              <option value="secretariat">secretariat</option>
-              <option value="super">super-admin</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="t-label text-[10px] text-white/45">password</span>
-            <input
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={10}
-              required
-              className="field t-keepcase"
-            />
-          </label>
-          <button className="btn btn-gold">add</button>
-        </form>
+        <AddMember />
         <p className="t-system mt-3 text-xs text-white/45">
           you choose the password here — at least 10 characters — and pass it to them yourself. there is no
           sign-up: an email on this list cannot be signed into until you have given it a password, so adding
@@ -88,20 +57,7 @@ export default async function Roster() {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <form action={resetMemberPassword} className="flex items-center gap-2">
-                <input type="hidden" name="id" value={m.id} />
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={10}
-                  required
-                  placeholder="new password"
-                  aria-label={`new password for ${m.name}`}
-                  className="field t-keepcase !min-h-9 w-40 !py-1 text-xs"
-                />
-                <button className="t-label text-[10px] text-white/60 hover:text-white">set</button>
-              </form>
+              <ResetPassword id={m.id} name={m.name} />
               <form action={setMemberActive}>
                 <input type="hidden" name="id" value={m.id} />
                 <input type="hidden" name="active" value={String(!m.active)} />
