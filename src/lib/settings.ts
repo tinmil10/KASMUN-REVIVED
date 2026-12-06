@@ -18,7 +18,6 @@ const CONFERENCE: ConferenceSettings = {
   /* The comeback vote has its own site. This is the default rather than an
      empty string so the vote button works even before this deployment can
      reach the database; the board can still point it elsewhere in settings. */
-  voteUrl: "https://kasmun-vote.vercel.app",
 };
 
 const WINDOW: RoleWindow = { enabled: true, open: null, close: null };

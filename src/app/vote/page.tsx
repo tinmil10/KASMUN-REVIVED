@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
 import { CutHeadline } from "@/components/brand/CutHeadline";
 import { ResponsiveLogo } from "@/components/brand/Logo";
 import { SystemLine, Tag } from "@/components/brand/Tag";
@@ -20,12 +19,6 @@ export default async function VotePage() {
   // Whether the vote is open is a question about the clock, so this page is
   // rendered per request rather than prerendered with a stale answer.
   await connection();
-
-  // The comeback vote runs on its own site. While that address is set, this
-  // route is just a doorway to it, so old links and shared /vote URLs land in
-  // the right place instead of on a second, emptier ballot.
-  const { voteUrl } = await conference();
-  if (voteUrl) redirect(voteUrl);
 
   const [conf, settings, options] = await Promise.all([conference(), voteSettings(), voteOptions()]);
   const state = voteState(settings);

@@ -28,7 +28,6 @@ export type ConferenceSettings = {
   contactEmail: string;
   instagram: string;
   /** The comeback vote runs on its own site. Empty falls back to /vote here. */
-  voteUrl: string;
 };
 
 export type RoleWindow = { enabled: boolean; open: string | null; close: string | null };

@@ -275,7 +275,6 @@ export async function saveConference(form: FormData): Promise<void> {
     contactEmail: str(form, "contactEmail"),
     instagram: str(form, "instagram"),
     // Only http(s): this value becomes a link the whole site points at.
-    voteUrl: /^https?:\/\//i.test(str(form, "voteUrl")) ? str(form, "voteUrl") : "",
   }, me.email);
   await log(me.email, "settings.conference");
   revalidatePath("/", "layout");

@@ -31,18 +31,6 @@ export default async function Settings() {
           <Field name="contactEmail" label="contact email" defaultValue={conf.contactEmail} />
           <Field name="instagram" label="instagram" defaultValue={conf.instagram} />
           <div className="sm:col-span-2">
-            <Field
-              name="voteUrl"
-              label="the comeback vote lives here (full https:// address)"
-              defaultValue={conf.voteUrl}
-              placeholder="https://..."
-            />
-            <p className="t-system mt-2 text-xs text-white/45">
-              set this and every &ldquo;vote&rdquo; button on the site goes straight to that site, and
-              /vote here redirects to it. leave it empty to use the ballot built into this site instead.
-            </p>
-          </div>
-          <div className="sm:col-span-2">
             <button className="btn btn-gold">save</button>
           </div>
         </form>
