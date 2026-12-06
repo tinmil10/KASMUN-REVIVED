@@ -159,17 +159,20 @@ export default async function Settings() {
             </p>
 
             <div>
-              <span className="t-label text-[10px] text-white/45">auto-accept these roles</span>
+              <span className="t-label text-[10px] text-white/45">auto-accept</span>
               <div className="mt-2 flex flex-wrap gap-4">
-                {ROLES.map((r) => (
-                  <label key={r} className="flex items-center gap-2">
-                    <input type="checkbox" name={`auto_${r}`} defaultChecked={cfg.autoAcceptRoles.includes(r)} className="size-5 accent-[#ffc646]" />
-                    <span className="t-system text-sm">{ROLE_INFO[r].label}</span>
-                  </label>
-                ))}
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" name="auto_delegate" defaultChecked={cfg.autoAcceptRoles.includes("delegate")} className="size-5 accent-[#ffc646]" />
+                  <span className="t-system text-sm">{ROLE_INFO.delegate.label}</span>
+                </label>
               </div>
               <p className="t-system mt-2 text-xs text-white/45">
-                anything below the threshold goes to the queue. nobody is ever rejected automatically.
+                delegates only, and that is fixed in the code rather than left to this page. chairs, admins,
+                volunteers, media and booths are a judgement about someone&rsquo;s part in running the
+                conference, not an essay to be marked — they are recorded and wait for you in the queue.
+              </p>
+              <p className="t-system mt-2 text-xs text-white/45">
+                a delegate below the threshold goes to the queue too. nobody is ever rejected automatically.
               </p>
             </div>
 

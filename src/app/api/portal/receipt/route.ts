@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/route";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/supabase/server";
@@ -19,7 +20,7 @@ const Done = z.object({
   name: z.string().min(1).max(300),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const session = await getPortalSession();
   if (!session) return NextResponse.json({ error: "sign in first" }, { status: 401 });
 
@@ -69,3 +70,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ ok: true });
 }
+
+export const POST = guard(handlePOST);

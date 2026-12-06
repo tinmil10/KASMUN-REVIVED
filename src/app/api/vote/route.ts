@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/route";
 import { db } from "@/lib/supabase/server";
 import { log, clientIp } from "@/lib/audit";
 import { bumpVote, ensureVoterHash, voteOptions, voteSettings, voteState } from "@/lib/vote";
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const settings = await voteSettings();
   const state = voteState(settings);
   if (state !== "open" && state !== "closing") {
@@ -70,3 +71,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ ok: true, picks });
 }
+
+export const POST = guard(handlePOST);

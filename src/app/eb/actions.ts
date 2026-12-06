@@ -305,7 +305,10 @@ export async function savePayment(form: FormData): Promise<void> {
 
 export async function saveAi(form: FormData): Promise<void> {
   const me = await requireSuper();
-  const roles = ROLES.filter((r) => form.get(`auto_${r}`) === "on");
+  /* Delegates are the only role that can ever be scored, so this is the only
+     checkbox that can mean anything. Filtering here as well as in the form
+     means a hand-made POST cannot switch scoring on for chairs. */
+  const roles = ROLES.filter((r) => r === "delegate" && form.get(`auto_${r}`) === "on");
   const threshold = Math.max(0, Math.min(100, Number(str(form, "threshold")) || 80));
   await putSettings("ai", {
     enabled: form.get("enabled") === "on",

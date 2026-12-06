@@ -7,6 +7,7 @@ import { scoreApplication } from "@/lib/ai";
 import { issueCode } from "@/lib/codes";
 import { setPortalSession } from "@/lib/session";
 import { clientIp, log } from "@/lib/audit";
+import { ConfigError } from "@/lib/env.server";
 
 const FileRef = z.object({
   qid: z.string().max(64),
@@ -23,6 +24,27 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  try {
+    return await handle(req);
+  } catch (e) {
+    // A half-configured deployment is not the applicant's fault and must not
+    // look like a crash. Anything else is logged and reported honestly.
+    if (e instanceof ConfigError) {
+      console.error("application refused: missing", e.varName);
+      return NextResponse.json(
+        { error: "this site is not finished being set up, so applications cannot be saved yet. please try again later." },
+        { status: 503 },
+      );
+    }
+    console.error("application failed", e);
+    return NextResponse.json(
+      { error: "something went wrong saving your application. nothing was lost — please try again." },
+      { status: 500 },
+    );
+  }
+}
+
+async function handle(req: Request) {
   let body: z.infer<typeof Body>;
   try {
     body = Body.parse(await req.json());
@@ -107,7 +129,19 @@ export async function POST(req: Request) {
   let accepted = false;
   let code: string | null = null;
 
-  if (aiCfg.enabled && aiCfg.autoAcceptRoles.includes(role)) {
+  /* Delegates only. Chairs, admins, volunteers, media and booths are a
+     judgement about a person's role in running the conference, not an essay
+     to be marked, so they are never scored — they are recorded and wait for
+     the board. This is enforced here rather than left to a setting, so a
+     stray checkbox cannot start scoring someone it should not. */
+  const SCORED_ROLES: Role[] = ["delegate"];
+
+  if (!SCORED_ROLES.includes(role)) {
+    await log("system", "application.queued", {
+      subjectType: "application", subjectId: saved.id,
+      detail: { role, reason: "this role is reviewed by the board, never scored" },
+    });
+  } else if (aiCfg.enabled && aiCfg.autoAcceptRoles.includes(role)) {
     try {
       const scored = await scoreApplication(role, answers, aiCfg);
       if (scored) {
@@ -166,13 +200,17 @@ async function roomFor(role: Role, cap: number | null): Promise<boolean> {
 async function openPayment(applicationId: string, role: Role) {
   const pay = await payment();
   const amount = pay.fees?.[role] ?? 0;
+  /* Every role pays, so an amount of zero means the board has not set the
+     price yet — it does not mean this person owes nothing. Storing null
+     keeps the row honest (the portal shows "fee to be confirmed") and leaves
+     it "due", so nobody is quietly marked as having nothing to pay. */
   await db().from("payments").upsert(
     {
       application_id: applicationId,
       role,
-      amount_minor: amount,
+      amount_minor: amount > 0 ? amount : null,
       currency: pay.currency || "SAR",
-      status: amount > 0 ? "due" : "waived",
+      status: "due",
     },
     { onConflict: "application_id" },
   );

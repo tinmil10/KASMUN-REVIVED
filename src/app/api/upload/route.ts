@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/route";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/supabase/server";
@@ -19,7 +20,7 @@ const Body = z.object({
    the server picks a random name under the role's folder, so one applicant
    cannot overwrite another's certificate by guessing a file name, and the
    bucket stays closed to anon entirely. */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: z.infer<typeof Body>;
   try {
     body = Body.parse(await req.json());
@@ -53,3 +54,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ path: data.path, token: data.token, url: data.signedUrl });
 }
+
+export const POST = guard(handlePOST);

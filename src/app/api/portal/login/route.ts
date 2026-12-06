@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/route";
 import { z } from "zod";
 import { redeemCode } from "@/lib/codes";
 import { setPortalSession } from "@/lib/session";
@@ -24,7 +25,7 @@ function throttled(ip: string): boolean {
   return rec.n > MAX_TRIES;
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const ip = clientIp(req) ?? "unknown";
   if (throttled(ip)) {
     return NextResponse.json({ error: "too many tries — wait ten minutes" }, { status: 429 });
@@ -50,3 +51,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ ok: true });
 }
+
+export const POST = guard(handlePOST);
