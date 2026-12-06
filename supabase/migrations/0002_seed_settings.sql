@@ -8,7 +8,9 @@ insert into settings (key, value) values
   'venue',   '',
   'city',    '',
   'contactEmail', '',
-  'instagram',    ''
+  'instagram',    '',
+  -- The comeback vote runs on its own site; every vote button points there.
+  'voteUrl', 'https://kasmun-vote.vercel.app'
 )),
 
 -- Per-role application windows. open/close are ISO timestamps or null for

@@ -15,7 +15,10 @@ import type {
 const CONFERENCE: ConferenceSettings = {
   name: "KASMUN REVIVED", short: "KASMUN", tagline: "the committees come back",
   edition: "", dates: "", venue: "", city: "", contactEmail: "", instagram: "",
-  voteUrl: "",
+  /* The comeback vote has its own site. This is the default rather than an
+     empty string so the vote button works even before this deployment can
+     reach the database; the board can still point it elsewhere in settings. */
+  voteUrl: "https://kasmun-vote.vercel.app",
 };
 
 const WINDOW: RoleWindow = { enabled: true, open: null, close: null };
