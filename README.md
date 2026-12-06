@@ -33,8 +33,8 @@ and never holds a storage credential.
 
 ## Setting it up
 
-You need Node 20.9+, the Supabase project, and an Anthropic API key if you want
-automatic scoring.
+You need Node 20.9+, the Supabase project, and a key from any scoring provider
+if you want automatic scoring.
 
 ```bash
 npm install
@@ -50,8 +50,9 @@ npm run dev
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | same page, publishable key | file uploads |
 | `SUPABASE_SERVICE_ROLE_KEY` | same page, **service_role** — server only | everything |
 | `SESSION_SECRET` | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` | sessions, sealed codes |
-| `ANTHROPIC_API_KEY` | console.anthropic.com | scoring (optional) |
-| `AI_MODEL` | defaults to `claude-opus-5` | scoring |
+| `AI_API_KEY` | your scoring provider | scoring (optional) |
+| `AI_BASE_URL` | defaults to Google AI Studio | scoring |
+| `AI_MODEL` | defaults to `gemini-2.5-flash` | scoring |
 
 `SESSION_SECRET` also derives the key that seals reference codes. **Changing it
 makes every issued code unreadable by the board and signs everyone out** — the
@@ -59,10 +60,18 @@ codes still work for their holders, but you will not be able to resend them.
 
 ### The database
 
-`supabase/migrations/0001_init.sql` is the schema. It is already applied to the
-`kasmun-hq` project. Settings, the first super-admin and the storage buckets
-were seeded separately; re-running the schema on a fresh project needs those
-too.
+`supabase/migrations/` holds the whole thing, in order, and all five are
+already applied to the `kasmun-hq` project:
+
+| file | what it does |
+|---|---|
+| `0001_init.sql` | types, tables, indexes, RLS on with no policies |
+| `0002_seed_settings.sql` | default settings — fees, windows, scoring, empty bank details |
+| `0003_storage_buckets.sql` | the two private buckets |
+| `0004_seed_eb_supreme.sql` | the first super-admin, and the last-super guard rail |
+| `0005_access_codes_lookup.sql` | the keyed lookup column for reference codes |
+
+A fresh project needs them run in that order.
 
 ---
 
@@ -111,6 +120,14 @@ payment opens. Below it, it goes to the board's queue.
 
 **The model never rejects anyone.** It only moves applications forward. If
 scoring fails or no API key is set, applications simply wait for the board.
+
+The provider is not fixed. `src/lib/ai.ts` speaks the OpenAI
+`/chat/completions` shape over plain `fetch` with no SDK, so Google, Groq,
+OpenRouter, DeepSeek, Mistral, OpenAI and Vercel's AI Gateway all work by
+setting `AI_BASE_URL` and `AI_MODEL`. The default is Google AI Studio
+(`gemini-2.5-flash`) because it has a free tier. The board can change the model
+from **Settings → automatic scoring** without a redeploy; changing provider
+means changing the two environment variables.
 
 First-timers are protected: when `firstTimerFairness` is on, a thin experience
 answer scores low on that dimension alone and cannot drag the other four down,

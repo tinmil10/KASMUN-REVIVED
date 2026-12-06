@@ -137,8 +137,12 @@ export default async function Settings() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field name="threshold" label="accept at or above" type="number" defaultValue={String(cfg.threshold)} />
-              <Field name="model" label="model" defaultValue={cfg.model} />
+              <Field name="model" label="model" defaultValue={cfg.model} placeholder="gemini-2.5-flash" />
             </div>
+            <p className="t-system text-xs text-white/45">
+              any model the configured provider serves. the provider itself lives in the deployment&rsquo;s
+              environment, not here — changing the model is safe from this page.
+            </p>
 
             <div>
               <span className="t-label text-[10px] text-white/45">auto-accept these roles</span>

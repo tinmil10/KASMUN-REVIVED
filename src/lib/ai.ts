@@ -1,6 +1,5 @@
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
-import { aiModel, anthropicKey, hasAI } from "@/lib/env.server";
+import { aiBaseUrl, aiKey, aiModel, hasAI } from "@/lib/env.server";
 import { questionsOf, type Role } from "@/lib/forms";
 import type { AiSettings } from "@/lib/types";
 
@@ -85,20 +84,37 @@ export async function scoreApplication(
   const model = s.model || aiModel();
   const { system, user } = buildPrompt(role, answers, s);
 
-  const client = new Anthropic({ apiKey: anthropicKey() });
-  const res = await client.messages.create({
-    model,
-    max_tokens: 1200,
-    temperature: 0,
-    system,
-    messages: [{ role: "user", content: user }],
+  /* Spoken to over the OpenAI /chat/completions shape, which nearly every
+     provider now serves, so changing provider is a change of two env vars and
+     not of this file. No SDK: one POST, one JSON body, no native deps. */
+  const res = await fetch(`${aiBaseUrl()}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${aiKey()}`,
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      max_tokens: 1200,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+    }),
+    // A slow provider must not hold an applicant's submission open forever.
+    signal: AbortSignal.timeout(45_000),
   });
 
-  const text = res.content
-    .filter((b): b is Anthropic.TextBlock => b.type === "text")
-    .map((b) => b.text)
-    .join("")
-    .trim();
+  if (!res.ok) {
+    // The body can carry the applicant's own words back; keep it out of logs.
+    throw new Error(`scoring provider returned ${res.status}`);
+  }
+
+  const body = (await res.json()) as {
+    choices?: { message?: { content?: string | null } }[];
+  };
+  const text = (body.choices?.[0]?.message?.content ?? "").trim();
 
   // The model is told to return bare JSON, but a stray fence should not cost
   // an applicant their place in the queue.

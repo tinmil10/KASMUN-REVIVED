@@ -31,7 +31,7 @@ const PAYMENT: PaymentSettings = {
 };
 
 const AI: AiSettings = {
-  enabled: false, model: "claude-opus-5", threshold: 80,
+  enabled: false, model: "gemini-2.5-flash", threshold: 80,
   autoAcceptRoles: ["delegate"], firstTimerFairness: true,
   weights: { motivation: 25, committeeReasoning: 20, situational: 25, skills: 20, experience: 10 },
   showRationaleToApplicant: false,

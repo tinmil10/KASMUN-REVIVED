@@ -275,7 +275,7 @@ export async function saveAi(form: FormData): Promise<void> {
   const threshold = Math.max(0, Math.min(100, Number(str(form, "threshold")) || 80));
   await putSettings("ai", {
     enabled: form.get("enabled") === "on",
-    model: str(form, "model") || "claude-opus-5",
+    model: str(form, "model") || "gemini-2.5-flash",
     threshold,
     autoAcceptRoles: roles,
     firstTimerFairness: form.get("fairness") === "on",
