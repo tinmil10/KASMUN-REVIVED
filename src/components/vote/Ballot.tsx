@@ -14,6 +14,11 @@ type Props = {
 
 export function Ballot({ options, maxPicks, already, results: initialResults, closing }: Props) {
   const [picked, setPicked] = useState<string[]>(already ?? []);
+  /* What the server has, as far as this page knows. It starts as what was
+     rendered and moves when a vote lands, so "change my vote" only appears
+     once the selection differs from what was actually saved — not the moment
+     the first vote succeeds, which read as though it had not. */
+  const [saved, setSaved] = useState<string[] | null>(already);
   const [sent, setSent] = useState(Boolean(already));
   /* The counts come rendered from the server, and the vote that changes them
      is cast from here, so they are state: the API hands back the new tally and
@@ -24,9 +29,9 @@ export function Ballot({ options, maxPicks, already, results: initialResults, cl
 
   const full = picked.length >= maxPicks;
   const dirty = useMemo(() => {
-    const a = [...(already ?? [])].sort().join(",");
+    const a = [...(saved ?? [])].sort().join(",");
     return a !== [...picked].sort().join(",");
-  }, [already, picked]);
+  }, [saved, picked]);
 
   function toggle(id: string) {
     setError(null);
@@ -50,6 +55,7 @@ export function Ballot({ options, maxPicks, already, results: initialResults, cl
         const data = (await res.json()) as { error?: string; results?: VoteResult[] | null };
         if (!res.ok) { setError(data.error ?? "that did not save"); return; }
         setSent(true);
+        setSaved(picked);
         if (data.results) setResults(data.results);
       } catch {
         setError("the network dropped. try again.");
