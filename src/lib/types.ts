@@ -106,3 +106,37 @@ export type ApplicationRow = {
 
 export type EbSession = { id: string; email: string; name: string; tier: EbTier };
 export type PortalSession = { applicationId: string; role: Role; hint: string };
+
+/* ---------------------------------------------------------- the vote ----- */
+
+export type VoteSettings = {
+  enabled: boolean;
+  opensAt: string | null;
+  closesAt: string | null;
+  /** How many committees one person may pick. 1 makes it a single choice. */
+  maxPicks: number;
+  /** live: everyone sees the tally. after: only once voting closes. never: board only. */
+  results: "live" | "after" | "never";
+  question: string;
+  /** Set once the board has copied the winners into the committee list. */
+  promoted: boolean;
+};
+
+export type VoteOption = {
+  id: string;
+  acronym: string;
+  name: string;
+  blurb: string;
+  icon: string;
+  sort: number;
+  active: boolean;
+};
+
+export type VoteResult = {
+  option_id: string;
+  acronym: string;
+  name: string;
+  blurb: string;
+  icon: string;
+  votes: number;
+};

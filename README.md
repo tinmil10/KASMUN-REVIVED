@@ -1,4 +1,4 @@
-# KASMUN REVIVED — headquarters
+# KASMUN REVIVED
 
 Applications, allocations, reference codes and payments for KASMUN REVIVED.
 Six application forms, an executive board panel, an applicant portal, and
@@ -17,11 +17,11 @@ cut through the headlines, status chips, signal rings.
 
 | path | who |
 |---|---|
-| `/` · `/apply` · `/apply/[role]` | anyone |
+| `/` · `/apply` · `/apply/[role]` · `/vote` | anyone |
 | `/portal` · `/portal/pay` | an accepted applicant, with their reference code |
 | `/eb` | the executive board, email + password |
-| `/eb/queue` · `/eb/people` · `/eb/committees` · `/eb/settings` | any board member |
-| `/eb/roster` · `/eb/log` · payment and scoring settings | super-admins only |
+| `/eb/queue` · `/eb/people` · `/eb/vote` · `/eb/committees` · `/eb/settings` | any board member |
+| `/eb/roster` · `/eb/log` · promoting winners · payment and scoring settings | super-admins only |
 
 Row Level Security is **on for every table with no policies granted**, so the
 anon key can read nothing. Every read and write goes through a server route
@@ -70,6 +70,7 @@ already applied to the `kasmun-hq` project:
 | `0003_storage_buckets.sql` | the two private buckets |
 | `0004_seed_eb_supreme.sql` | the first super-admin, and the last-super guard rail |
 | `0005_access_codes_lookup.sql` | the keyed lookup column for reference codes |
+| `0006_committee_vote.sql` | the comeback vote: ballot, votes, tally function |
 
 A fresh project needs them run in that order.
 
@@ -92,10 +93,14 @@ produces a verdict other than accept or review.
 ## First run
 
 1. Sign in at `/eb` with a board email. An account with no password set chooses
-   one on first sign-in — there is no temporary password to pass around.
+   one on first sign-in. A super-admin can instead type a password when adding
+   someone and pass it on themselves — **Board** shows which accounts are still
+   unclaimed.
 2. **Settings → the conference**: name, dates, venue, contact email.
-3. **Committees**: paste the winners of the comeback vote, one per line.
-   `UNSC — the security council` sets a name and a description.
+3. **The vote**: paste the candidate committees, set how many each person may
+   pick, and open it. When it closes, **promote the winners** copies the top of
+   the ballot into the committee list. You can also skip the vote entirely and
+   type the committees straight into **Committees**.
 4. **Settings → payment**: fees per role and the bank account. Until the
    account has an IBAN or account number, the payment screen tells applicants
    the details are coming and does not ask them to transfer anything.
@@ -167,3 +172,29 @@ identity rather than two near-misses. Swap the three lines at the top of
 
 The cut is a real mask through the type: 17% of the cap height, centred at 52%,
 as the guide specifies. One pink thing per layout.
+
+---
+
+## The comeback vote
+
+`/vote` is a public ballot: the board lists candidate committees, sets how many
+each person may pick, and opens it. One ballot per browser — a random id in an
+http-only cookie, stored only as a keyed digest, so the table cannot be walked
+back to a person. A voter can change their picks while the vote is open.
+
+This is a device check, not an identity check, and the board page says so.
+Someone determined can clear a cookie and vote again. The board sees the ballot
+count and can clear the round.
+
+Tallying happens in Postgres (`vote_results()`), so the counts cannot drift
+from the picks. **Promote the winners** copies the top N into `committees`; it
+only ever adds, so a committee the board typed in by hand is never removed.
+
+---
+
+## When something breaks
+
+`/api/health` reports which required environment variables are missing by name,
+whether Supabase answers, whether anyone can sign in, and whether sessions sign
+and verify. It never returns a secret's value. A 500 anywhere is usually a
+missing variable, and that page names it.

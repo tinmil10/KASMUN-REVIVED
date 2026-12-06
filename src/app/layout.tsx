@@ -11,8 +11,8 @@ const rqnd = Michroma({ variable: "--font-rqnd", subsets: ["latin"], weight: "40
 const neotech = Exo_2({ variable: "--font-neotech", subsets: ["latin"], weight: ["300", "400", "600"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "KASMUN REVIVED — headquarters",
-  description: "Applications, allocations and credentials for KASMUN REVIVED.",
+  title: "KASMUN REVIVED",
+  description: "The committees come back. Vote, apply, and take your place at KASMUN REVIVED.",
   robots: { index: false, follow: false },
 };
 

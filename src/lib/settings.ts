@@ -40,7 +40,7 @@ const AI: AiSettings = {
 /* Stored settings are cached per key and invalidated when the board saves, so
    a page that only needs the conference name stays prerenderable. The clock is
    the dynamic part, and it lives in windowState() alone. */
-async function raw(key: string): Promise<Record<string, unknown>> {
+export async function raw(key: string): Promise<Record<string, unknown>> {
   "use cache";
   cacheTag(settingsTag(key));
   cacheLife({ stale: 60, revalidate: 30, expire: 3600 });

@@ -4,10 +4,44 @@ import "server-only";
    missing value fails loudly at the point of use with a message that says what
    to set, instead of surfacing as a confusing 401 from Supabase. */
 
+/* Thrown when the deployment is missing a value, as opposed to the code being
+   wrong. The two need different answers — one is a settings page, the other is
+   a bug — so they are different types and the UI says which. */
+export class ConfigError extends Error {
+  constructor(public readonly varName: string) {
+    super(`${varName} is not set`);
+    this.name = "ConfigError";
+  }
+}
+
 function need(name: string): string {
   const v = process.env[name];
-  if (!v) throw new Error(`${name} is not set — add it to .env.local (see .env.example)`);
+  if (!v) throw new ConfigError(name);
   return v;
+}
+
+/* Every variable the app needs at runtime, and whether it is present. Values
+   are never read here — only presence — so this is safe to report. */
+export const REQUIRED_VARS = [
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "SESSION_SECRET",
+] as const;
+
+export const OPTIONAL_VARS = [
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+  "AI_API_KEY",
+  "AI_BASE_URL",
+  "AI_MODEL",
+] as const;
+
+export function envPresence(): { missing: string[]; present: string[]; optionalMissing: string[] } {
+  const present = REQUIRED_VARS.filter((n) => Boolean(process.env[n]));
+  return {
+    present,
+    missing: REQUIRED_VARS.filter((n) => !process.env[n]),
+    optionalMissing: OPTIONAL_VARS.filter((n) => !process.env[n]),
+  };
 }
 
 export const serviceRoleKey = () => need("SUPABASE_SERVICE_ROLE_KEY");

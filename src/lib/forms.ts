@@ -46,13 +46,15 @@ export function isQuestion(i: FormItem): i is Question {
   return typeof (i as Question).id === "string";
 }
 
+/* Every role carries a fee. The amounts themselves live in settings, so the
+   board changes them from the panel; this only says a fee exists. */
 export const ROLE_INFO: Record<Role, { label: string; blurb: string; bilingual?: boolean; pays: boolean }> = {
-  delegate:  { label: "Delegate",  blurb: "Represent a nation in committee.",            pays: true  },
-  chair:     { label: "Chair",     blurb: "Lead a committee from the dais.",             pays: true  },
-  admin:     { label: "Admin",     blurb: "Run the floor and the door.",                 pays: true  },
-  volunteer: { label: "Volunteer", blurb: "Keep the summit standing, day of.",           pays: false },
-  media:     { label: "Media",     blurb: "Capture the summit — photo, video, press.",   pays: true  },
-  booth:     { label: "F&B Booth", blurb: "Bring your brand booth — renting is free.",   pays: false, bilingual: true },
+  delegate:  { label: "Delegate",  blurb: "Represent a nation in committee.",          pays: true },
+  chair:     { label: "Chair",     blurb: "Lead a committee from the dais.",           pays: true },
+  admin:     { label: "Admin",     blurb: "Run the floor and the door.",               pays: true },
+  volunteer: { label: "Volunteer", blurb: "Keep the summit standing, day of.",         pays: true },
+  media:     { label: "Media",     blurb: "Capture the summit — photo, video, press.", pays: true },
+  booth:     { label: "F&B Booth", blurb: "Bring your brand booth to the floor.",      pays: true, bilingual: true },
 };
 
 /* Per-role prefix inside a reference code: KAS-DEL-7F3K2 */
@@ -80,11 +82,9 @@ const delegate: FormItem[] = [
 
   { sec: "Experience" },
   { id: "exp", q: "Provide all your previous summit experiences in this format — Summit Name / Committee / Award (if you received any). If you're a first timer, leave this blank.", type: "textarea" },
-  { id: "expproof", q: "Proof of experience (optional for first-timers)", type: "file", accept: "doc", hint: "Certificate, award or letter — a PDF or a photo of it." },
+  { id: "expproof", q: "Proof of experience", type: "file", accept: "doc", hint: "Optional. A certificate, award or letter — a PDF or a picture of one." },
 
   { sec: "Preference" },
-  { id: "compref", q: "What committees would you want to be a part of?", type: "committees", req: true },
-  { id: "comwhy",  q: "Why those specific committees?", type: "textarea", req: true },
 
   { sec: "Background" },
   { id: "motivation", q: "What motivated you to attend KASMUN REVIVED?", type: "textarea", req: true },
@@ -102,7 +102,6 @@ const delegate: FormItem[] = [
   { id: "emerg", q: "Emergency contact name & number", type: "text", req: true },
 
   { sec: "Photo" },
-  { id: "photo", q: "Your photo (for your badge)", type: "file", accept: "image", hint: "Clear, front-facing works best", req: true },
 ];
 
 const chair: FormItem[] = [
@@ -119,11 +118,9 @@ const chair: FormItem[] = [
   { id: "why", q: "Why do you want to be a Chair?", type: "textarea", req: true },
   { id: "skills", q: "What relevant skills do you bring to the role of Chair?", type: "textarea", req: true },
   { id: "exp", q: "Provide all your previous summit experiences in this format — Summit Name / Committee / Award (if you received any)", type: "textarea", req: true },
-  { id: "expproof", q: "Proof of experience", type: "file", accept: "doc", hint: "Certificate, award or letter — a PDF or a photo of it.", req: true },
+  { id: "expproof", q: "Proof of experience", type: "file", accept: "doc", hint: "Optional. A certificate, award or letter — a PDF or a picture of one." },
 
   { sec: "Preference" },
-  { id: "compref", q: "What committees would you want to be a part of?", type: "committees", req: true },
-  { id: "comwhy",  q: "Why those specific committees?", type: "textarea", req: true },
 
   { sec: "Situational questions" },
   { id: "dominate", q: "A delegate dominates discussion and others can barely speak — how would you handle such a situation?", type: "textarea", req: true },
@@ -144,7 +141,6 @@ const chair: FormItem[] = [
   { id: "anything", q: "Is there anything else you would like the Executive Board to know about you?", type: "textarea", req: true },
 
   { sec: "Photo" },
-  { id: "photo", q: "Your photo (for your badge)", type: "file", accept: "image", req: true },
 ];
 
 const admin: FormItem[] = [
@@ -159,7 +155,7 @@ const admin: FormItem[] = [
 
   { sec: "Experience" },
   { id: "exp",      q: "List your past conferences and proof of attendance", type: "textarea", req: true },
-  { id: "expproof", q: "Proof of attendance", type: "file", accept: "doc", hint: "A PDF or a photo of it.", req: true },
+  { id: "expproof", q: "Proof of attendance", type: "file", accept: "doc", hint: "Optional. A PDF or a picture of one." },
 
   { sec: "Background" },
   { id: "reasons",  q: "What are your reasons for applying as an admin at KASMUN REVIVED?", type: "textarea", req: true },
@@ -173,7 +169,6 @@ const admin: FormItem[] = [
   { id: "emerg",    q: "Emergency contact name & number", type: "text", req: true },
 
   { sec: "Photo" },
-  { id: "photo",    q: "Your photo (for your badge)", type: "file", accept: "image", req: true },
 ];
 
 /* The admin set, moved across to volunteering. */
@@ -189,7 +184,7 @@ const volunteer: FormItem[] = [
 
   { sec: "Experience" },
   { id: "exp",      q: "List any past conferences, events or volunteering you have taken part in, and proof where you have it", type: "textarea", req: true },
-  { id: "expproof", q: "Proof of attendance (optional if this is your first time)", type: "file", accept: "doc", hint: "A PDF or a photo of it." },
+  { id: "expproof", q: "Proof of attendance", type: "file", accept: "doc", hint: "Optional. A PDF or a picture of one." },
 
   { sec: "Background" },
   { id: "reasons",  q: "What are your reasons for applying as a volunteer at KASMUN REVIVED?", type: "textarea", req: true },
@@ -203,7 +198,6 @@ const volunteer: FormItem[] = [
   { id: "emerg",    q: "Emergency contact name & number", type: "text", req: true },
 
   { sec: "Photo" },
-  { id: "photo",    q: "Your photo (for your badge)", type: "file", accept: "image", req: true },
 ];
 
 const media: FormItem[] = [
@@ -220,7 +214,7 @@ const media: FormItem[] = [
   { id: "focus",  q: "What's your focus?", type: "select", options: ["Photography", "Videography", "Graphic design", "Writing / press", "Mixed"], req: true },
   { id: "exp",    q: "Describe your media experience", type: "textarea", req: true },
   { id: "portfolio", q: "Portfolio link (Instagram, Behance, drive, etc.)", type: "text", req: true },
-  { id: "proof",  q: "Sample of your work", type: "file", accept: "doc", hint: "A PDF, or photos of your work.", req: true },
+  { id: "proof",  q: "Sample of your work", type: "file", accept: "doc", hint: "Optional. A PDF, or pictures of your work." },
 
   { sec: "Background" },
   { id: "why",    q: "Why do you want to cover KASMUN REVIVED?", type: "textarea", req: true },
@@ -232,7 +226,6 @@ const media: FormItem[] = [
   { id: "emerg",  q: "Emergency contact name & number", type: "text", req: true },
 
   { sec: "Photo" },
-  { id: "photo",  q: "Your photo (for your pass)", type: "file", accept: "image", req: true },
 ];
 
 const booth: FormItem[] = [

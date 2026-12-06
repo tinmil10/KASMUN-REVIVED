@@ -31,7 +31,7 @@ export default async function Roster() {
 
       <section className="panel mt-8 p-6">
         <h2 className="t-label mb-4 text-[12px] text-gold">add someone</h2>
-        <form action={addMember} className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <form action={addMember} className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <label className="flex flex-col gap-1">
             <span className="t-label text-[10px] text-white/45">name</span>
             <input name="name" required className="field t-keepcase" />
@@ -51,10 +51,24 @@ export default async function Roster() {
               <option value="super">super-admin</option>
             </select>
           </label>
+          <label className="flex flex-col gap-1">
+            <span className="t-label text-[10px] text-white/45">password</span>
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              placeholder="leave blank"
+              className="field t-keepcase"
+            />
+          </label>
           <button className="btn btn-gold">add</button>
         </form>
         <p className="t-system mt-3 text-xs text-white/45">
-          no password is set here. they sign in with this email and choose their own password the first time.
+          set a password here and pass it to them yourself — at least 10 characters. leave it blank and the
+          account stays <span className="text-pink">not claimed</span>: they sign in with this email and
+          choose their own password the first time, so no password has to be sent anywhere. either way you
+          can change it later.
         </p>
       </section>
 
@@ -75,9 +89,18 @@ export default async function Roster() {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <form action={resetMemberPassword}>
+              <form action={resetMemberPassword} className="flex items-center gap-2">
                 <input type="hidden" name="id" value={m.id} />
-                <button className="t-label text-[10px] text-white/60 hover:text-white">reset password</button>
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={10}
+                  placeholder="new password"
+                  aria-label={`new password for ${m.name}`}
+                  className="field t-keepcase !min-h-9 w-40 !py-1 text-xs"
+                />
+                <button className="t-label text-[10px] text-white/60 hover:text-white">set</button>
               </form>
               <form action={setMemberActive}>
                 <input type="hidden" name="id" value={m.id} />
@@ -90,8 +113,10 @@ export default async function Roster() {
       </ul>
 
       <p className="t-system mt-6 text-xs text-white/40">
-        the last active super-admin cannot be disabled or demoted — the database refuses it, so the board
-        cannot lock itself out.
+        typing a new password sets it immediately; leaving the box empty and pressing
+        <span className="text-white/60"> set </span> clears it instead, putting the account back to
+        <span className="text-pink"> not claimed</span>. the last active super-admin cannot be disabled or
+        demoted — the database refuses it, so the board cannot lock itself out.
       </p>
     </>
   );

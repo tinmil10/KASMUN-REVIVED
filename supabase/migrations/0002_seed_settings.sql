@@ -42,7 +42,7 @@ insert into settings (key, value) values
   ),
   'fees', jsonb_build_object(
     'delegate', 5000, 'chair', 17000, 'admin', 7000,
-    'volunteer', 0,   'media', 7000,  'booth', 0
+    'volunteer', 7000, 'media', 7000, 'booth', 15000
   ),
   'feeNotes', jsonb_build_object(
     'delegate', 'A refundable {fee} insurance deposit confirms your seat. It is not a fee, and it is returned to you in full once you attend.',

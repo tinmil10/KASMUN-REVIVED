@@ -1,0 +1,67 @@
+import { NextResponse } from "next/server";
+import { envPresence } from "@/lib/env.server";
+import { db } from "@/lib/supabase/server";
+
+/* Says what is wrong with a deployment without anyone reading a log.
+   It reports the NAMES of missing variables and whether the database answers.
+   It never reads or returns a value, so there is nothing here worth stealing —
+   only the shape of the configuration, which the 500 already implied. */
+
+type Check = { ok: boolean; detail: string };
+
+export async function GET() {
+  const env = envPresence();
+  const checks: Record<string, Check> = {};
+
+  checks.environment = env.missing.length
+    ? { ok: false, detail: `not set in this deployment: ${env.missing.join(", ")}` }
+    : { ok: true, detail: `all ${env.present.length} required variables are set` };
+
+  if (env.optionalMissing.length) {
+    checks.optional = {
+      ok: true,
+      detail: `not set (features degrade, nothing breaks): ${env.optionalMissing.join(", ")}`,
+    };
+  }
+
+  if (env.missing.length === 0) {
+    for (const [name, probe] of [
+      ["database", async () => {
+        const { error, count } = await db().from("settings").select("key", { count: "exact", head: true });
+        if (error) throw new Error(error.message);
+        return `settings table answered, ${count ?? 0} rows`;
+      }],
+      ["board", async () => {
+        const { data, error } = await db().from("eb_members").select("email, active, password_hash").eq("active", true);
+        if (error) throw new Error(error.message);
+        const rows = data ?? [];
+        const unclaimed = rows.filter((r) => !r.password_hash).length;
+        if (rows.length === 0) throw new Error("no active board member — nobody can sign in");
+        return `${rows.length} active, ${unclaimed} yet to choose a password`;
+      }],
+      ["vote", async () => {
+        const { error, count } = await db().from("vote_options").select("id", { count: "exact", head: true });
+        if (error) throw new Error(error.message);
+        return `${count ?? 0} committees on the ballot`;
+      }],
+      ["sessions", async () => {
+        const { signToken, readToken } = await import("@/lib/crypto");
+        const t = signToken({ probe: true }, 30);
+        if (!readToken<{ probe: boolean }>(t)?.probe) throw new Error("a token did not verify against itself");
+        return "signing and verifying correctly";
+      }],
+    ] as const) {
+      try {
+        checks[name] = { ok: true, detail: await probe() };
+      } catch (e) {
+        checks[name] = { ok: false, detail: e instanceof Error ? e.message : String(e) };
+      }
+    }
+  }
+
+  const ok = Object.values(checks).every((c) => c.ok);
+  return NextResponse.json(
+    { ok, checks, hint: ok ? undefined : "fix whatever reads ok:false, then reload this page" },
+    { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } },
+  );
+}

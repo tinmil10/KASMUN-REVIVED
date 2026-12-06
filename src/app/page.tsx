@@ -18,12 +18,16 @@ async function RoleGrid() {
 
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {ROLES.map((role) => {
+      {ROLES.map((role, i) => {
         const state = windowState(win[role]);
         const live = state === "open" || state === "closing";
         const info = ROLE_INFO[role];
         return (
-          <li key={role} className="panel flex flex-col gap-3 p-5">
+          <li
+            key={role}
+            className="panel panel-lift reveal flex flex-col gap-3 p-5"
+            style={{ "--d": `${Math.min(i, 5) * 60}ms` } as React.CSSProperties}
+          >
             <div className="flex items-start justify-between gap-3">
               <h3 className="t-label text-[13px]">{info.label}</h3>
               <StatusChip state={state} />
@@ -31,11 +35,11 @@ async function RoleGrid() {
             <p className="t-system text-sm text-white/70">{info.blurb}</p>
             <div className="mt-auto flex items-center justify-between gap-3 pt-2">
               <span className="t-system text-xs text-white/45">
-                {info.pays ? "fee applies" : "no fee"}
+                fee applies
                 {info.bilingual ? " · عربي / english" : ""}
               </span>
               {live ? (
-                <Link href={`/apply/${role}`} className="t-label text-[11px] text-gold underline decoration-dotted underline-offset-4">
+                <Link href={`/apply/${role}`} className="t-label link-sweep text-[11px] text-gold">
                   open form
                 </Link>
               ) : (
@@ -70,6 +74,7 @@ export default async function Home() {
       <header className="relative z-10 flex flex-wrap items-center justify-between gap-6">
         <ResponsiveLogo priority />
         <nav className="flex flex-wrap items-center gap-3">
+          <Link href="/vote" className="btn btn-ghost">the vote</Link>
           <Link href="/portal" className="btn btn-ghost">my code</Link>
           <Link href="/eb" className="btn btn-ghost">executive board</Link>
         </nav>
@@ -79,10 +84,9 @@ export default async function Home() {
         <div className="viewfinder px-2 py-6 sm:px-6">
           <span className="vf-b" aria-hidden="true" />
           <CutHeadline
-            lines={["HEAD", "QUARTERS"]}
-            mobileLines={["HEAD", "QUAR", "TERS"]}
-            mobileSize="clamp(48px, 18vw, 92px)"
-            size="clamp(56px, 11vw, 132px)"
+            lines={["REVIVED"]}
+            mobileSize="clamp(52px, 19vw, 104px)"
+            size="clamp(64px, 14vw, 168px)"
             hairlines
             label={conf.short || "KASMUN"}
             scan
@@ -96,6 +100,7 @@ export default async function Home() {
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/apply" className="btn btn-gold">apply now</Link>
+            <Link href="/vote" className="btn btn-ghost">vote on the committees</Link>
             {conf.edition && <Tag tone="pink">{conf.edition}</Tag>}
           </div>
         </div>
