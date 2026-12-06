@@ -40,9 +40,18 @@ export async function GET() {
         return `${rows.length} active, ${unclaimed} yet to choose a password`;
       }],
       ["vote", async () => {
-        const { error, count } = await db().from("vote_options").select("id", { count: "exact", head: true });
+        /* Active rows only. The table also holds committees the board has
+           switched off, and counting those said "32 on the ballot" over a
+           ballot showing 16 — a health check that disagrees with the page is
+           worse than no health check. */
+        const { error, count } = await db()
+          .from("vote_options")
+          .select("id", { count: "exact", head: true })
+          .eq("active", true);
         if (error) throw new Error(error.message);
-        return `${count ?? 0} committees on the ballot`;
+        const n = count ?? 0;
+        if (n === 0) throw new Error("no committees are active — the ballot would be empty");
+        return `${n} committees on the ballot`;
       }],
       ["scoring", async () => {
         const { probeScoring } = await import("@/lib/ai");
