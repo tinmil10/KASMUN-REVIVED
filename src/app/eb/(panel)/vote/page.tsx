@@ -40,7 +40,7 @@ export default async function VoteAdmin() {
                 <span className="min-w-0 flex-1">
                   <span className="t-system t-keepcase block text-sm">
                     <strong className="t-label mr-2 text-[12px] text-gold">{r.acronym}</strong>
-                    <span className="text-white/60">{r.name}</span>
+                    {r.name !== r.acronym && <span className="text-white/60">{r.name}</span>}
                   </span>
                   <span className="meter mt-2 block" aria-hidden="true">
                     <i style={{ "--w": `${Math.round((r.votes / top) * 100)}%` } as React.CSSProperties} />

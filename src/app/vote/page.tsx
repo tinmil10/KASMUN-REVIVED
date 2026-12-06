@@ -134,7 +134,9 @@ function Final({ results }: { results: { option_id: string; acronym: string; nam
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-baseline gap-3">
               <span className="t-display" style={{ fontSize: "clamp(22px,3vw,30px)" }}>{r.acronym}</span>
-              <span className="t-system t-keepcase truncate text-sm text-white/60">{r.name}</span>
+              {r.name !== r.acronym && (
+                <span className="t-system t-keepcase truncate text-sm text-white/60">{r.name}</span>
+              )}
             </span>
             <span className="meter mt-3 block" aria-hidden="true">
               <i style={{ "--w": `${Math.round((r.votes / top) * 100)}%` } as React.CSSProperties} />

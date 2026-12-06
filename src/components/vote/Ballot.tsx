@@ -116,7 +116,9 @@ export function Ballot({ options, maxPicks, already, results, closing }: Props) 
                 <span className="t-display mt-4 block text-left" style={{ fontSize: "clamp(26px,4vw,34px)" }}>
                   {o.acronym}
                 </span>
-                <span className="t-system t-keepcase mt-1 block text-left text-sm text-white/75">{o.name}</span>
+                {o.name !== o.acronym && (
+                  <span className="t-system t-keepcase mt-1 block text-left text-sm text-white/75">{o.name}</span>
+                )}
                 {o.blurb && (
                   <span className="t-system t-keepcase mt-2 block text-left text-xs text-white/50">{o.blurb}</span>
                 )}

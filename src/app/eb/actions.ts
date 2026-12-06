@@ -403,7 +403,7 @@ export async function saveVoteOptions(form: FormData): Promise<void> {
     .filter(Boolean)
     .map((line, i) => {
       const [head, ...rest] = line.split(/\s+[—–-]\s+/);
-      const acronym = (head ?? "").trim().slice(0, 12);
+      const acronym = (head ?? "").trim().toUpperCase().slice(0, 12);
       const tail = rest.join(" — ").trim();
       return {
         acronym,
