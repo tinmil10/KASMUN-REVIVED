@@ -8,7 +8,7 @@ import { SystemLine } from "@/components/brand/Tag";
 import { ApplyForm } from "@/components/apply/ApplyForm";
 import { FORMS, ROLES, ROLE_INFO, type Role } from "@/lib/forms";
 import { committees } from "@/lib/data";
-import { conference, feeNote, isAcceptingApplications, money, payment, windowState, windows } from "@/lib/settings";
+import { conference, isAcceptingApplications, windowState, windows } from "@/lib/settings";
 
 export async function generateStaticParams() {
   return ROLES.map((role) => ({ role }));
@@ -27,12 +27,13 @@ export default async function ApplyRole({ params }: { params: Promise<{ role: st
 
   // The window is a clock comparison, so this page is per request.
   await connection();
-  const [conf, win, pay, coms] = await Promise.all([conference(), windows(), payment(), committees()]);
+  const [conf, win, coms] = await Promise.all([conference(), windows(), committees()]);
 
   if (!isAcceptingApplications(win[role])) redirect("/apply");
 
-  const fee = pay.fees?.[role] ?? 0;
-  const note = feeNote(pay.feeNotes?.[role], fee, pay.currency);
+  /* No fee panel here. What someone owes is a question for after they are
+     accepted, and it is answered on their own payment screen; printing "fee to
+     be confirmed" above an empty form told an applicant nothing. */
 
   return (
     <main id="main" className="relative min-h-dvh px-6 py-10 sm:px-10">
@@ -50,18 +51,6 @@ export default async function ApplyRole({ params }: { params: Promise<{ role: st
         </div>
 
         <SystemLine className="mt-5 max-w-xl">{info.blurb.toLowerCase()}</SystemLine>
-
-        <div className="panel mt-6 flex flex-col gap-2 p-5">
-          <p className="t-system text-sm">
-            <span className="t-label mr-3 text-[11px] text-gold">fee</span>
-            {money(fee, pay.currency)}
-          </p>
-          {note && <p className="t-system text-xs text-white/60">{note}</p>}
-          <p className="t-system text-xs text-white/45">
-            you can apply once per role with the same email. sending again replaces your answers while
-            applications are open.
-          </p>
-        </div>
 
         <ApplyForm role={role} items={FORMS[role]} committees={coms} bilingual={Boolean(info.bilingual)} />
       </div>
