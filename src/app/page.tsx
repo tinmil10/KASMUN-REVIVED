@@ -6,6 +6,7 @@ import { ResponsiveLogo } from "@/components/brand/Logo";
 import { StatusChip } from "@/components/brand/StatusChip";
 import { SystemLine, Tag } from "@/components/brand/Tag";
 import { DataRain, SignalRings } from "@/components/brand/Decor";
+import { Intro } from "@/components/brand/Intro";
 import { ROLES, ROLE_INFO } from "@/lib/forms";
 import { conference, windowState, windows } from "@/lib/settings";
 
@@ -80,6 +81,8 @@ export default async function Home() {
   const conf = await conference();
 
   return (
+    <>
+      <Intro />
     <main id="main" className="relative min-h-dvh overflow-hidden px-6 py-10 sm:px-10">
       <SignalRings className="-right-[18%] -top-[12%] w-[70vw] max-w-[760px]" />
       <DataRain className="right-6 top-[46vh] hidden lg:flex" seed={19} />
@@ -133,5 +136,6 @@ export default async function Home() {
         </SystemLine>
       </footer>
     </main>
+    </>
   );
 }

@@ -597,3 +597,210 @@ main, header, footer { position: relative; z-index: 2; }
   .panel-lift:hover, .option:hover:not(:disabled) { transform: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
+
+/* ===========================================================================
+   THE COLD OPEN
+
+   Three beats over 2.6s: noise, the word, the split.
+
+   0.00–0.78  signal noise. KASMUN is there but tearing — horizontal slices
+              offset, the channels pulled apart red and cyan.
+   0.78–1.00  it locks. The tearing stops and the wordmark settles.
+   1.00–1.72  REVIVED drives in from the left. It is behind the word, so it
+              stays hidden until the halves part; the top half lifts, the
+              bottom half drops, and the pink appears in the seam.
+   1.72–2.30  it holds, so the composition is actually seen.
+   2.30–2.85  the whole card lifts away and the site is underneath.
+
+   Every animation is `forwards`, so the final frame — hidden, no pointer
+   events — is what persists if anything stalls.
+   ======================================================================== */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--color-reboot);
+  animation: intro-exit 0.55s cubic-bezier(0.7, 0, 0.3, 1) 2.3s both;
+}
+
+/* Already watched it once this tab, or asked for less motion: never built. */
+html[data-intro="seen"] .intro { display: none; }
+
+.intro-noise {
+  position: absolute;
+  inset: -20%;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'>\
+<filter id='i'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4'/></filter>\
+<rect width='160' height='160' filter='url(%23i)'/></svg>");
+  mix-blend-mode: overlay;
+  animation: intro-noise-jump 0.08s steps(1, end) 0s 5 both,
+             intro-noise-out 0.75s linear 0.35s both;
+}
+
+.intro-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* The em of this box drives the wordmark width, the split distance and the
+     size of REVIVED, so the whole composition scales from one number. */
+  font-size: clamp(42px, 11vw, 132px);
+  line-height: 1;
+  animation: intro-stage-in 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+/* The two halves sit exactly on top of each other and are clipped to opposite
+   halves of the same glyphs, so before they move there is no seam to see. */
+/* The supplied logo, at its own aspect ratio (viewBox 4133.53 x 864.85). */
+.intro-word {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+  width: 6.2em;
+  aspect-ratio: 4133.53 / 864.85;
+  background: url("/brand/logo-compact.svg") center / contain no-repeat;
+  user-select: none;
+}
+
+/* The channel split: the same file as a mask, so the red and cyan ghosts are
+   the wordmark's own silhouette and not a second rendering of it. */
+.intro-word::before,
+.intro-word::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  -webkit-mask: url("/brand/logo-compact.svg") center / contain no-repeat;
+  mask: url("/brand/logo-compact.svg") center / contain no-repeat;
+}
+
+.intro-top {
+  clip-path: inset(0 0 50% 0);
+  animation: intro-tear-top 0.78s steps(9, jump-none) 0s 1 both,
+             intro-split-top 0.72s cubic-bezier(0.65, 0, 0.25, 1) 1s both;
+}
+
+.intro-bottom {
+  clip-path: inset(50% 0 0 0);
+  animation: intro-tear-bottom 0.78s steps(9, jump-none) 0s 1 both,
+             intro-split-bottom 0.72s cubic-bezier(0.65, 0, 0.25, 1) 1s both;
+}
+
+.intro-word::before { background: #ff2d55; animation: intro-ghost-a 0.78s linear both; }
+.intro-word::after  { background: #22e5ff; animation: intro-ghost-b 0.78s linear both; }
+
+/* Behind the halves until they part. */
+.intro-revived {
+  grid-area: 1 / 1;
+  z-index: 1;
+  color: var(--color-pink);
+  font-family: var(--font-display);
+  font-size: 0.3em;
+  font-weight: 800;
+  /* The site lowercases everything by default; the wordmark is not lowercase. */
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  white-space: nowrap;
+  user-select: none;
+  animation: intro-revived-in 0.72s cubic-bezier(0.16, 0.9, 0.2, 1) 1s both;
+}
+
+@keyframes intro-stage-in {
+  from { opacity: 0; transform: scale(1.06); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes intro-noise-out {
+  from { opacity: 0.5; }
+  to   { opacity: 0; }
+}
+
+/* The noise field jumps rather than drifts, which reads as interference. */
+@keyframes intro-noise-jump {
+  0%   { transform: translate3d(0, 0, 0); }
+  25%  { transform: translate3d(-3%, 2%, 0); }
+  50%  { transform: translate3d(2%, -3%, 0); }
+  75%  { transform: translate3d(-2%, -1%, 0); }
+  100% { transform: translate3d(1%, 3%, 0); }
+}
+
+/* Slices of the word jumping sideways, then nothing. */
+@keyframes intro-tear-top {
+  0%   { transform: translate3d(-5%, 0, 0);   clip-path: inset(0 0 50% 0); }
+  12%  { transform: translate3d(6%, 0, 0);    clip-path: inset(0 0 68% 0); }
+  24%  { transform: translate3d(-7%, 0, 0);   clip-path: inset(16% 0 50% 0); }
+  36%  { transform: translate3d(4.5%, 0, 0);  clip-path: inset(0 0 50% 0); }
+  48%  { transform: translate3d(-3.5%, 0, 0); clip-path: inset(8% 0 58% 0); }
+  60%  { transform: translate3d(2.5%, 0, 0);  clip-path: inset(0 0 50% 0); }
+  74%  { transform: translate3d(-1.5%, 0, 0); clip-path: inset(5% 0 50% 0); }
+  88%  { transform: translate3d(0.6%, 0, 0);  clip-path: inset(0 0 50% 0); }
+  100% { transform: none;                     clip-path: inset(0 0 50% 0); }
+}
+@keyframes intro-tear-bottom {
+  0%   { transform: translate3d(5.5%, 0, 0);  clip-path: inset(50% 0 0 0); }
+  12%  { transform: translate3d(-6.5%, 0, 0); clip-path: inset(50% 0 14% 0); }
+  24%  { transform: translate3d(7%, 0, 0);    clip-path: inset(66% 0 0 0); }
+  36%  { transform: translate3d(-4%, 0, 0);   clip-path: inset(50% 0 0 0); }
+  48%  { transform: translate3d(3%, 0, 0);    clip-path: inset(58% 0 6% 0); }
+  60%  { transform: translate3d(-2%, 0, 0);   clip-path: inset(50% 0 0 0); }
+  74%  { transform: translate3d(1.2%, 0, 0);  clip-path: inset(50% 0 5% 0); }
+  88%  { transform: translate3d(-0.5%, 0, 0); clip-path: inset(50% 0 0 0); }
+  100% { transform: none;                     clip-path: inset(50% 0 0 0); }
+}
+
+@keyframes intro-ghost-a {
+  0%   { transform: translate3d(-0.12em, 0.02em, 0);  opacity: 1; }
+  12%  { transform: translate3d(0.09em, -0.03em, 0);  opacity: 1; }
+  24%  { transform: translate3d(-0.10em, 0.01em, 0);  opacity: 1; }
+  38%  { transform: translate3d(0.06em, 0.025em, 0);  opacity: 1; }
+  52%  { transform: translate3d(-0.05em, -0.01em, 0); opacity: 0.9; }
+  66%  { transform: translate3d(0.03em, 0.008em, 0);  opacity: 0.7; }
+  82%  { transform: translate3d(-0.012em, 0, 0);      opacity: 0.4; }
+  100% { transform: none;                             opacity: 0; }
+}
+@keyframes intro-ghost-b {
+  0%   { transform: translate3d(0.12em, -0.02em, 0);  opacity: 1; }
+  12%  { transform: translate3d(-0.09em, 0.03em, 0);  opacity: 1; }
+  24%  { transform: translate3d(0.10em, -0.01em, 0);  opacity: 1; }
+  38%  { transform: translate3d(-0.06em, -0.025em, 0);opacity: 1; }
+  52%  { transform: translate3d(0.05em, 0.01em, 0);   opacity: 0.9; }
+  66%  { transform: translate3d(-0.03em, -0.008em, 0);opacity: 0.7; }
+  82%  { transform: translate3d(0.012em, 0, 0);       opacity: 0.4; }
+  100% { transform: none;                             opacity: 0; }
+}
+
+/* The split. The halves hold for a beat while REVIVED closes in, then part. */
+@keyframes intro-split-top {
+  0%, 26% { transform: none; }
+  100%    { transform: translate3d(0, -0.28em, 0); }
+}
+@keyframes intro-split-bottom {
+  0%, 26% { transform: none; }
+  100%    { transform: translate3d(0, 0.28em, 0); }
+}
+
+/* Driving in from the left, overshooting slightly, then settling in the seam. */
+@keyframes intro-revived-in {
+  0%   { transform: translate3d(-115%, 0, 0); opacity: 0; }
+  28%  { opacity: 1; }
+  72%  { transform: translate3d(2.5%, 0, 0); }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes intro-exit {
+  0%   { opacity: 1; transform: none; visibility: visible; }
+  99%  { opacity: 0; transform: scale(1.08); visibility: visible; }
+  100% { opacity: 0; transform: scale(1.08); visibility: hidden; pointer-events: none; }
+}
+
+/* Asked for less motion: no cold open at all, not a faster one. */
+@media (prefers-reduced-motion: reduce) {
+  .intro { display: none; }
+}
