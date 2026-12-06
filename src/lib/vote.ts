@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { cacheLife, cacheTag, revalidateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/supabase/server";
 import { hasDb } from "@/lib/env.server";
@@ -35,10 +35,11 @@ export function voteState(v: VoteSettings, now = Date.now()): WindowState {
   return "open";
 }
 
+/* Not cached, deliberately. The ballot is small, the pages that read it are
+   already dynamic, and a cache here can only be invalidated from inside the
+   app — so a committee added straight in the database would appear to be
+   missing for up to an hour, which is indistinguishable from a bug. */
 export async function voteOptions(): Promise<VoteOption[]> {
-  "use cache";
-  cacheTag(VOTE_TAG);
-  cacheLife({ stale: 120, revalidate: 60, expire: 3600 });
   if (!hasDb()) return [];
   const { data } = await db()
     .from("vote_options")

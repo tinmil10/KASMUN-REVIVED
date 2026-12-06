@@ -15,6 +15,7 @@ import type {
 const CONFERENCE: ConferenceSettings = {
   name: "KASMUN REVIVED", short: "KASMUN", tagline: "the committees come back",
   edition: "", dates: "", venue: "", city: "", contactEmail: "", instagram: "",
+  voteUrl: "",
 };
 
 const WINDOW: RoleWindow = { enabled: true, open: null, close: null };
@@ -95,9 +96,12 @@ export function isAcceptingApplications(w: RoleWindow, now = Date.now()): boolea
   return s === "open" || s === "closing";
 }
 
-/** Minor units to a display string: 5000 -> "50 SAR", 0 -> "free". */
+/** Minor units to a display string: 5000 -> "50 SAR".
+    Every role carries a fee, so an amount of zero does not mean free — it
+    means the board has not set it yet. The site says that rather than
+    promising something it will have to take back. */
 export function money(minor: number | null | undefined, currency: string): string {
-  if (!minor) return "free";
+  if (!minor) return "fee to be confirmed";
   const major = minor / 100;
   const n = Number.isInteger(major) ? String(major) : major.toFixed(2);
   return `${n} ${currency}`;

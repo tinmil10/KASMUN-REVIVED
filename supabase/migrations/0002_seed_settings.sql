@@ -40,9 +40,11 @@ insert into settings (key, value) values
   'accounts', jsonb_build_object(
     'delegate', jsonb_build_object('bank','', 'holder','', 'account','', 'iban','', 'swift','')
   ),
+  -- Every role carries a fee; the amounts are the board's to set. 0 shows as
+  -- "fee to be confirmed" rather than as free.
   'fees', jsonb_build_object(
-    'delegate', 5000, 'chair', 17000, 'admin', 7000,
-    'volunteer', 7000, 'media', 7000, 'booth', 15000
+    'delegate', 0, 'chair', 0, 'admin', 0,
+    'volunteer', 0, 'media', 0, 'booth', 0
   ),
   'feeNotes', jsonb_build_object(
     'delegate', 'A refundable {fee} insurance deposit confirms your seat. It is not a fee, and it is returned to you in full once you attend.',

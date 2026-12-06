@@ -12,7 +12,7 @@ export const instant = false;
 export const metadata = { title: "Executive Board — KASMUN REVIVED" };
 
 export default async function EbLogin() {
-  if (await getEbSession()) redirect("/eb/queue");
+  if (await getEbSession()) redirect("/eb/insights");
   const conf = await conference();
 
   return (

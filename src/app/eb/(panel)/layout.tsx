@@ -7,6 +7,7 @@ import { signOut } from "@/app/eb/actions";
 export const instant = false;
 
 const NAV = [
+  { href: "/eb/insights", label: "insights" },
   { href: "/eb/queue", label: "queue" },
   { href: "/eb/people", label: "accepted" },
   { href: "/eb/vote", label: "the vote" },
@@ -28,7 +29,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <div className="min-h-dvh">
       <header className="border-b border-lilac/20 px-6 py-4 sm:px-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-          <Link href="/eb/queue" aria-label="board home">
+          <Link href="/eb/insights" aria-label="board home">
             <Logo width={170} />
           </Link>
           <nav className="flex flex-wrap items-center gap-1">

@@ -20,7 +20,7 @@ cut through the headlines, status chips, signal rings.
 | `/` · `/apply` · `/apply/[role]` · `/vote` | anyone |
 | `/portal` · `/portal/pay` | an accepted applicant, with their reference code |
 | `/eb` | the executive board, email + password |
-| `/eb/queue` · `/eb/people` · `/eb/vote` · `/eb/committees` · `/eb/settings` | any board member |
+| `/eb/insights` · `/eb/queue` · `/eb/people` · `/eb/vote` · `/eb/committees` · `/eb/settings` | any board member |
 | `/eb/roster` · `/eb/log` · promoting winners · payment and scoring settings | super-admins only |
 
 Row Level Security is **on for every table with no policies granted**, so the
@@ -177,6 +177,13 @@ as the guide specifies. One pink thing per layout.
 
 ## The comeback vote
 
+The vote runs on its own site. Put its address in **Settings → the conference**
+and every vote button on this site goes straight there, with `/vote`
+redirecting to it, so shared links still land in the right place.
+
+Leave that address empty and the ballot built into this site is used instead.
+It is kept because it works and costs nothing to keep:
+
 `/vote` is a public ballot: the board lists candidate committees, sets how many
 each person may pick, and opens it. One ballot per browser — a random id in an
 http-only cookie, stored only as a keyed digest, so the table cannot be walked
@@ -198,3 +205,16 @@ only ever adds, so a committee the board typed in by hand is never removed.
 whether Supabase answers, whether anyone can sign in, and whether sessions sign
 and verify. It never returns a secret's value. A 500 anywhere is usually a
 missing variable, and that page names it.
+
+---
+
+## Insights
+
+`/eb/insights` is where a board member lands after signing in: applications
+over the last thirty days, splits by role and status, how much of the deciding
+the model did, money expected against money collected, where applicants come
+from, and how many reference codes have actually been used.
+
+It is one read of each table, counted in memory, so every figure on the page
+comes from the same instant. A dashboard whose total disagrees with its own
+breakdown is worse than no dashboard.

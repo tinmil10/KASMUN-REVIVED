@@ -91,7 +91,7 @@ export async function signIn(_: Result, form: FormData): Promise<Result> {
   }
 
   // Outside the try: redirect() works by throwing, and must not be caught.
-  redirect("/eb/queue");
+  redirect("/eb/insights");
 }
 
 /** Does this email still need to choose a password? Drives the extra field. */
@@ -233,6 +233,8 @@ export async function saveConference(form: FormData): Promise<void> {
     city: str(form, "city"),
     contactEmail: str(form, "contactEmail"),
     instagram: str(form, "instagram"),
+    // Only http(s): this value becomes a link the whole site points at.
+    voteUrl: /^https?:\/\//i.test(str(form, "voteUrl")) ? str(form, "voteUrl") : "",
   }, me.email);
   await log(me.email, "settings.conference");
   revalidatePath("/", "layout");

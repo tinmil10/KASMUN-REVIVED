@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { CutHeadline } from "@/components/brand/CutHeadline";
 import { ResponsiveLogo } from "@/components/brand/Logo";
 import { SystemLine, Tag } from "@/components/brand/Tag";
@@ -7,6 +8,7 @@ import { StatusChip } from "@/components/brand/StatusChip";
 import { DataRain, SignalRings } from "@/components/brand/Decor";
 import { Ballot } from "@/components/vote/Ballot";
 import { conference } from "@/lib/settings";
+import { hasDb } from "@/lib/env.server";
 import { ballotCount, myPicks, voteOptions, voteResults, voteSettings, voteState } from "@/lib/vote";
 
 /* The ballot has to know whether voting is open and what this browser already
@@ -18,6 +20,12 @@ export default async function VotePage() {
   // Whether the vote is open is a question about the clock, so this page is
   // rendered per request rather than prerendered with a stale answer.
   await connection();
+
+  // The comeback vote runs on its own site. While that address is set, this
+  // route is just a doorway to it, so old links and shared /vote URLs land in
+  // the right place instead of on a second, emptier ballot.
+  const { voteUrl } = await conference();
+  if (voteUrl) redirect(voteUrl);
 
   const [conf, settings, options] = await Promise.all([conference(), voteSettings(), voteOptions()]);
   const state = voteState(settings);
@@ -64,7 +72,15 @@ export default async function VotePage() {
       </section>
 
       <section className="relative z-10 mx-auto mt-14 max-w-5xl pb-20">
-        {options.length === 0 ? (
+        {!hasDb() ? (
+          /* Without a database key every read falls back to its default, so an
+             unconfigured deployment would otherwise claim the ballot is empty
+             when it is merely unreachable. Those are different problems. */
+          <Empty>
+            this deployment is not finished — it has no database key, so nothing on this page is real yet.{" "}
+            <a href="/api/health" className="text-gold link-sweep">/api/health</a> names what is missing.
+          </Empty>
+        ) : options.length === 0 ? (
           <Empty>
             the ballot is empty. the board adds the candidate committees before voting opens.
           </Empty>

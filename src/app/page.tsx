@@ -53,6 +53,19 @@ async function RoleGrid() {
   );
 }
 
+/* One button, two destinations: the comeback vote's own site once the board
+   has given its address, and the ballot built in here until then. An external
+   one opens in a new tab and says so to a screen reader. */
+function VoteLink({ href, className, children }: { href: string; className: string; children: React.ReactNode }) {
+  if (!href) return <Link href="/vote" className={className}>{children}</Link>;
+  return (
+    <a href={href} className={className} target="_blank" rel="noopener noreferrer">
+      {children}
+      <span className="sr-only"> (opens the vote site in a new tab)</span>
+    </a>
+  );
+}
+
 function RoleGridSkeleton() {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
@@ -74,7 +87,7 @@ export default async function Home() {
       <header className="relative z-10 flex flex-wrap items-center justify-between gap-6">
         <ResponsiveLogo priority />
         <nav className="flex flex-wrap items-center gap-3">
-          <Link href="/vote" className="btn btn-ghost">the vote</Link>
+          <VoteLink href={conf.voteUrl} className="btn btn-ghost">the vote</VoteLink>
           <Link href="/portal" className="btn btn-ghost">my code</Link>
           <Link href="/eb" className="btn btn-ghost">executive board</Link>
         </nav>
@@ -100,7 +113,7 @@ export default async function Home() {
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/apply" className="btn btn-gold">apply now</Link>
-            <Link href="/vote" className="btn btn-ghost">vote on the committees</Link>
+            <VoteLink href={conf.voteUrl} className="btn btn-ghost">vote on the committees</VoteLink>
             {conf.edition && <Tag tone="pink">{conf.edition}</Tag>}
           </div>
         </div>
