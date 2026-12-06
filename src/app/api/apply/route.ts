@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/supabase/server";
 import { ROLES, questionsOf, type Role } from "@/lib/forms";
-import { ai, capacity, isAcceptingApplications, payment, windows } from "@/lib/settings";
+import { ai, capacity, isAcceptingApplications, windows } from "@/lib/settings";
 import { scoreApplication } from "@/lib/ai";
 import { issueCode } from "@/lib/codes";
+import { openPayment } from "@/lib/payments";
 import { setPortalSession } from "@/lib/session";
 import { clientIp, log } from "@/lib/audit";
 import { ConfigError } from "@/lib/env.server";
@@ -194,24 +195,4 @@ async function roomFor(role: Role, cap: number | null): Promise<boolean> {
     .eq("role", role)
     .eq("status", "accepted");
   return (count ?? 0) < cap;
-}
-
-/** Open the payment row so the portal has something to show straight away. */
-async function openPayment(applicationId: string, role: Role) {
-  const pay = await payment();
-  const amount = pay.fees?.[role] ?? 0;
-  /* Every role pays, so an amount of zero means the board has not set the
-     price yet — it does not mean this person owes nothing. Storing null
-     keeps the row honest (the portal shows "fee to be confirmed") and leaves
-     it "due", so nobody is quietly marked as having nothing to pay. */
-  await db().from("payments").upsert(
-    {
-      application_id: applicationId,
-      role,
-      amount_minor: amount > 0 ? amount : null,
-      currency: pay.currency || "SAR",
-      status: "due",
-    },
-    { onConflict: "application_id" },
-  );
 }

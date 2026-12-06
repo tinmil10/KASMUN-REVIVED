@@ -66,7 +66,7 @@ export async function insights(): Promise<Insights | null> {
     if (r.role in byRole) byRole[r.role]++;
     if (r.status in byStatus) byStatus[r.status]++;
     if (typeof r.ai_score === "number") scores.push(r.ai_score);
-    if (r.decided_at) (r.decided_by === "ai" ? byAi++ : byBoard++);
+    if (r.decided_at) { if (r.decided_by === "ai") byAi++; else byBoard++; }
     const school = (r.school ?? "").trim();
     if (school) schools.set(school, (schools.get(school) ?? 0) + 1);
   }

@@ -74,5 +74,16 @@ const booth = questionsOf("booth");
 ok("the booth form is bilingual", booth.some((q) => "qAr" in q && q.qAr));
 ok("the other forms are not", !questionsOf("delegate").some((q) => "qAr" in q && q.qAr));
 
+console.log("\nmoney");
+{
+  const { money } = await import("../src/lib/settings");
+  ok("an amount prints with its currency", money(5000, "SAR") === "50 SAR", money(5000, "SAR"));
+  ok("an odd amount keeps its halalas", money(5050, "SAR") === "50.50 SAR", money(5050, "SAR"));
+  // The bug this guards: every role pays, so 0 is "not priced yet", never free.
+  ok("zero never reads as free", money(0, "SAR") === "fee to be confirmed", money(0, "SAR"));
+  ok("null never reads as free", money(null, "SAR") === "fee to be confirmed", money(null, "SAR"));
+  ok("nothing anywhere says free", !["free"].includes(money(0, "SAR")));
+}
+
 console.log(failed === 0 ? "\nall checks passed\n" : `\n${failed} CHECK(S) FAILED\n`);
 process.exit(failed === 0 ? 0 : 1);

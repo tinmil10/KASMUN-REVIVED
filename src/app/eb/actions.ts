@@ -7,6 +7,7 @@ import { ConfigError } from "@/lib/env.server";
 import { hashSecret, verifySecret } from "@/lib/crypto";
 import { clearEbSession, getEbSession, requireEb, requireSuper, setEbSession } from "@/lib/session";
 import { issueCode, revokeCode } from "@/lib/codes";
+import { openPayment } from "@/lib/payments";
 import { bumpCommittees } from "@/lib/data";
 import { payment, putSettings } from "@/lib/settings";
 import { bumpVote, voteResults, voteSettings } from "@/lib/vote";
@@ -130,18 +131,7 @@ export async function decide(form: FormData): Promise<void> {
 
   if (status === "accepted") {
     await issueCode(id, app.role as Role, me.email);
-    const pay = await payment();
-    const amount = pay.fees?.[app.role as Role] ?? 0;
-    await db().from("payments").upsert(
-      {
-        application_id: id,
-        role: app.role,
-        amount_minor: amount,
-        currency: pay.currency || "SAR",
-        status: amount > 0 ? "due" : "waived",
-      },
-      { onConflict: "application_id" },
-    );
+    await openPayment(id, app.role as Role);
   } else {
     // A revoked code stops working the moment the decision is reversed.
     await revokeCode(id);
@@ -295,7 +285,9 @@ export async function savePayment(form: FormData): Promise<void> {
   // Anyone who has not paid yet picks up a changed fee; a settled payment is
   // left exactly as it was.
   for (const r of ROLES) {
-    await db().from("payments").update({ amount_minor: fees[r] }).eq("role", r).in("status", ["due", "submitted"]);
+    await db().from("payments")
+      .update({ amount_minor: fees[r] > 0 ? fees[r] : null })
+      .eq("role", r).in("status", ["due", "submitted"]);
   }
 
   await log(me.email, "settings.payment", { detail: { fees } });

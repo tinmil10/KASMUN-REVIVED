@@ -16,7 +16,7 @@ export default async function People() {
   const [coms, pay] = await Promise.all([committees(), payment()]);
 
   let rows: Row[] = [];
-  let pays: Record<string, { status: string; amount_minor: number | null; receipt_name: string | null }> = {};
+  const pays: Record<string, { status: string; amount_minor: number | null; receipt_name: string | null }> = {};
   let codes: Record<string, string | null> = {};
 
   if (hasDb()) {

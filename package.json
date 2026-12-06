@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "eb:hash": "node scripts/eb-hash.mjs",
-    "smoke": "tsx --conditions=react-server scripts/smoke.ts && tsx --conditions=react-server scripts/score.smoke.mts"
+    "smoke": "tsx --conditions=react-server scripts/smoke.mts && tsx --conditions=react-server scripts/score.smoke.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

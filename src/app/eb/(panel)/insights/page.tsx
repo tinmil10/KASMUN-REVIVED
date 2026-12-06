@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { CutHeadline } from "@/components/brand/CutHeadline";
-import { Tag } from "@/components/brand/Tag";
 import { ROLE_INFO, ROLES } from "@/lib/forms";
 import { insights } from "@/lib/insights";
 import { money, payment } from "@/lib/settings";
