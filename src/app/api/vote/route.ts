@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { guard } from "@/lib/route";
 import { db } from "@/lib/supabase/server";
 import { log, clientIp } from "@/lib/audit";
-import { bumpVote, ensureVoterHash, voteOptions, voteSettings, voteState } from "@/lib/vote";
+import { bumpVote, ensureVoterHash, voteOptions, voteResults, voteSettings, voteState } from "@/lib/vote";
 
 async function handlePOST(req: Request) {
   const settings = await voteSettings();
@@ -69,7 +69,17 @@ async function handlePOST(req: Request) {
   });
   bumpVote();
 
-  return NextResponse.json({ ok: true, picks });
+  /* The tally goes back with the answer. The counts on the ballot are rendered
+     on the server, so without this they still read what they read before the
+     vote was cast — a voter presses the button, sees their own choice still
+     sitting at zero, and reasonably concludes it did not work.
+
+     Only sent when the board publishes a live count; when results are held
+     back until close, or never shown, the page has no numbers to update and
+     this would be handing out a tally the board chose not to publish. */
+  const results = settings.results === "live" ? await voteResults() : null;
+
+  return NextResponse.json({ ok: true, picks, results });
 }
 
 export const POST = guard(handlePOST);

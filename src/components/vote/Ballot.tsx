@@ -12,9 +12,13 @@ type Props = {
   closing: boolean;
 };
 
-export function Ballot({ options, maxPicks, already, results, closing }: Props) {
+export function Ballot({ options, maxPicks, already, results: initialResults, closing }: Props) {
   const [picked, setPicked] = useState<string[]>(already ?? []);
   const [sent, setSent] = useState(Boolean(already));
+  /* The counts come rendered from the server, and the vote that changes them
+     is cast from here, so they are state: the API hands back the new tally and
+     it replaces this. Otherwise a voter watches their own pick stay on zero. */
+  const [results, setResults] = useState(initialResults);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -43,9 +47,10 @@ export function Ballot({ options, maxPicks, already, results, closing }: Props) 
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ picks: picked }),
         });
-        const data = (await res.json()) as { error?: string };
+        const data = (await res.json()) as { error?: string; results?: VoteResult[] | null };
         if (!res.ok) { setError(data.error ?? "that did not save"); return; }
         setSent(true);
+        if (data.results) setResults(data.results);
       } catch {
         setError("the network dropped. try again.");
       }
