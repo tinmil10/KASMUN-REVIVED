@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/supabase/server";
-import { accountFor, hasBankDetails, money, payment } from "@/lib/settings";
+import { accountFor, feeNote, hasBankDetails, money, payment } from "@/lib/settings";
 import { questionsOf, type Role } from "@/lib/forms";
 import type { AppStatus, PayStatus } from "@/lib/types";
 
@@ -71,7 +71,7 @@ export async function loadPortal(applicationId: string): Promise<PortalView | nu
       status: pay.status as PayStatus,
       amountMinor,
       amount: money(amountMinor, pay.currency || settings.currency),
-      note: (settings.feeNotes?.[role] ?? "").replace("{fee}", money(amountMinor, pay.currency || settings.currency)),
+      note: feeNote(settings.feeNotes?.[role], amountMinor, pay.currency || settings.currency),
       instructions: settings.instructions ?? "",
       reference: settings.reference ?? "",
       bank: account,

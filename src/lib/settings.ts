@@ -109,6 +109,22 @@ export function money(minor: number | null | undefined, currency: string): strin
   return `${n} ${currency}`;
 }
 
+/** A fee note with {fee} filled in.
+
+    While a role has no price, money() reads "fee to be confirmed", and dropping
+    that into a sentence written around an amount produced "a refundable fee to
+    be confirmed insurance deposit confirms your seat". So an unpriced role has
+    the placeholder taken out of the sentence entirely rather than substituted:
+    "a refundable insurance deposit confirms your seat" is true either way. */
+export function feeNote(template: string | undefined, minor: number | null | undefined, currency: string): string {
+  const t = (template ?? "").trim();
+  if (!t) return "";
+  const filled = minor
+    ? t.replaceAll("{fee}", money(minor, currency))
+    : t.replace(/\s*\{fee\}\s*/g, " ");
+  return filled.replace(/\s+/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
+}
+
 /** The account a given role pays into, falling back to the single fees account. */
 export function accountFor(p: PaymentSettings, role: Role) {
   const override = p.accounts?.[role];

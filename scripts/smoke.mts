@@ -83,6 +83,25 @@ console.log("\nmoney");
   ok("zero never reads as free", money(0, "SAR") === "fee to be confirmed", money(0, "SAR"));
   ok("null never reads as free", money(null, "SAR") === "fee to be confirmed", money(null, "SAR"));
   ok("nothing anywhere says free", !["free"].includes(money(0, "SAR")));
+
+  /* The bug this guards: {fee} was substituted even when there was no price,
+     so the deposit note read "a refundable fee to be confirmed insurance
+     deposit confirms your seat". */
+  const { feeNote } = await import("../src/lib/settings");
+  const T = "A refundable {fee} insurance deposit confirms your seat.";
+  ok("a priced note reads normally",
+    feeNote(T, 5000, "SAR") === "A refundable 50 SAR insurance deposit confirms your seat.",
+    feeNote(T, 5000, "SAR"));
+  ok("an unpriced note drops the placeholder instead of filling it",
+    feeNote(T, 0, "SAR") === "A refundable insurance deposit confirms your seat.",
+    feeNote(T, 0, "SAR"));
+  ok("an unpriced note never says fee to be confirmed mid-sentence",
+    !/fee to be confirmed/.test(feeNote(T, null, "SAR")));
+  ok("a note ending in the placeholder keeps its full stop",
+    feeNote("The deposit is {fee}.", null, "SAR") === "The deposit is.",
+    feeNote("The deposit is {fee}.", null, "SAR"));
+  ok("an empty note stays empty", feeNote("", 5000, "SAR") === "");
+  ok("a missing note stays empty", feeNote(undefined, 5000, "SAR") === "");
 }
 
 console.log(failed === 0 ? "\nall checks passed\n" : `\n${failed} CHECK(S) FAILED\n`);

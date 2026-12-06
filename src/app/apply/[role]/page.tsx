@@ -8,7 +8,7 @@ import { SystemLine } from "@/components/brand/Tag";
 import { ApplyForm } from "@/components/apply/ApplyForm";
 import { FORMS, ROLES, ROLE_INFO, type Role } from "@/lib/forms";
 import { committees } from "@/lib/data";
-import { conference, isAcceptingApplications, money, payment, windowState, windows } from "@/lib/settings";
+import { conference, feeNote, isAcceptingApplications, money, payment, windowState, windows } from "@/lib/settings";
 
 export async function generateStaticParams() {
   return ROLES.map((role) => ({ role }));
@@ -32,7 +32,7 @@ export default async function ApplyRole({ params }: { params: Promise<{ role: st
   if (!isAcceptingApplications(win[role])) redirect("/apply");
 
   const fee = pay.fees?.[role] ?? 0;
-  const note = (pay.feeNotes?.[role] ?? "").replace("{fee}", money(fee, pay.currency));
+  const note = feeNote(pay.feeNotes?.[role], fee, pay.currency);
 
   return (
     <main id="main" className="relative min-h-dvh px-6 py-10 sm:px-10">
