@@ -55,20 +55,16 @@ insert into settings (key, value) values
   'instructions', 'Transfer the amount above, then upload your receipt here. Your place is held once the board confirms the payment.'
 )),
 
--- AI evaluation. Accept at or above the threshold, everything else goes to the
--- board. The AI never rejects. autoAcceptRoles is deliberately delegate-only.
+-- The automatic checker. It answers accept or send-to-the-board, with no score
+-- and no rubric. It never rejects. autoAcceptRoles is deliberately
+-- delegate-only.
 -- `model` is whatever the configured provider serves; the provider itself is
 -- set by AI_BASE_URL in the deployment, not here.
 ('ai', jsonb_build_object(
   'enabled', true,
   'model', 'gemini-2.5-flash',
-  'threshold', 80,
   'autoAcceptRoles', jsonb_build_array('delegate'),
   'firstTimerFairness', true,
-  'weights', jsonb_build_object(
-    'motivation', 25, 'committeeReasoning', 20, 'situational', 25,
-    'skills', 20, 'experience', 10
-  ),
   'showRationaleToApplicant', false
 ))
 on conflict (key) do nothing;

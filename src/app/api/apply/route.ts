@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/supabase/server";
 import { ROLES, questionsOf, type Role } from "@/lib/forms";
 import { ai, capacity, isAcceptingApplications, windows } from "@/lib/settings";
-import { scoreApplication } from "@/lib/ai";
+import { judgeApplication } from "@/lib/ai";
 import { issueCode } from "@/lib/codes";
 import { openPayment } from "@/lib/payments";
 import { setPortalSession } from "@/lib/session";
@@ -122,39 +122,37 @@ async function handle(req: Request) {
   });
 
   /* ---------------------------------------------------------------- AI ---
-     Only roles the board has opted in auto-accept, and only upward: a score
-     under the threshold moves the application into the review queue, it never
-     rejects. If scoring fails for any reason the application simply waits —
-     an outage must not cost somebody their place. */
+     Only roles the board has opted in auto-accept, and only upward: anything
+     the checker does not accept outright moves into the review queue, it never
+     rejects. If the checker fails for any reason the application simply waits
+     — an outage must not cost somebody their place. */
   const aiCfg = await ai();
   let accepted = false;
   let code: string | null = null;
 
   /* Delegates only. Chairs, admins, volunteers, media and booths are a
-     judgement about a person's role in running the conference, not an essay
-     to be marked, so they are never scored — they are recorded and wait for
-     the board. This is enforced here rather than left to a setting, so a
-     stray checkbox cannot start scoring someone it should not. */
-  const SCORED_ROLES: Role[] = ["delegate"];
+     judgement about a person's role in running the conference, not something a
+     model should answer, so they are never checked — they are recorded and
+     wait for the board. This is enforced here rather than left to a setting,
+     so a stray checkbox cannot start judging someone it should not. */
+  const CHECKED_ROLES: Role[] = ["delegate"];
 
-  if (!SCORED_ROLES.includes(role)) {
+  if (!CHECKED_ROLES.includes(role)) {
     await log("system", "application.queued", {
       subjectType: "application", subjectId: saved.id,
-      detail: { role, reason: "this role is reviewed by the board, never scored" },
+      detail: { role, reason: "this role is reviewed by the board, never checked by the model" },
     });
   } else if (aiCfg.enabled && aiCfg.autoAcceptRoles.includes(role)) {
     try {
-      const scored = await scoreApplication(role, answers, aiCfg);
-      if (scored) {
+      const judged = await judgeApplication(role, answers, aiCfg);
+      if (judged) {
         const seatsLeft = await roomFor(role, caps[role]);
-        const take = scored.verdict === "accept" && seatsLeft;
+        const take = judged.verdict === "accept" && seatsLeft;
 
         await db().from("applications").update({
-          ai_score: scored.score,
-          ai_verdict: scored.verdict,
-          ai_rationale: scored.rationale,
-          ai_breakdown: scored.breakdown,
-          ai_model: scored.model,
+          ai_verdict: judged.verdict,
+          ai_rationale: judged.rationale,
+          ai_model: judged.model,
           ai_at: new Date().toISOString(),
           status: take ? "accepted" : "under_review",
           ...(take ? { decided_by: "ai", decided_at: new Date().toISOString() } : {}),
@@ -162,8 +160,8 @@ async function handle(req: Request) {
 
         await log("ai", take ? "application.accepted" : "application.flagged", {
           subjectType: "application", subjectId: saved.id,
-          detail: { role, score: scored.score, threshold: aiCfg.threshold, breakdown: scored.breakdown,
-                    rationale: scored.rationale, flags: scored.flags, seatsLeft },
+          detail: { role, verdict: judged.verdict, rationale: judged.rationale,
+                    flags: judged.flags, seatsLeft },
         });
 
         if (take) {
@@ -174,9 +172,9 @@ async function handle(req: Request) {
         }
       }
     } catch (e) {
-      console.error("scoring failed", e);
+      console.error("checking failed", e);
       await db().from("applications").update({ status: "under_review" }).eq("id", saved.id);
-      await log("system", "application.scoring_failed", {
+      await log("system", "application.check_failed", {
         subjectType: "application", subjectId: saved.id,
         detail: { role, error: e instanceof Error ? e.message : String(e) },
       });

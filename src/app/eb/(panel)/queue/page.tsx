@@ -9,8 +9,7 @@ import { ai } from "@/lib/settings";
 type Row = {
   id: string; role: Role; status: string; full_name: string; email: string; school: string | null;
   created_at: string; answers: Record<string, string | string[]>;
-  ai_score: number | null; ai_rationale: string | null; ai_verdict: string | null;
-  ai_breakdown: Record<string, number> | null;
+  ai_rationale: string | null; ai_verdict: string | null;
 };
 
 export default async function Queue({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
@@ -21,9 +20,8 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
   if (hasDb()) {
     let q = db()
       .from("applications")
-      .select("id, role, status, full_name, email, school, created_at, answers, ai_score, ai_rationale, ai_verdict, ai_breakdown")
+      .select("id, role, status, full_name, email, school, created_at, answers, ai_rationale, ai_verdict")
       .in("status", ["submitted", "under_review"])
-      .order("ai_score", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: true })
       .limit(200);
     if (filter && ROLES.includes(filter as Role)) q = q.eq("role", filter);
@@ -37,7 +35,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
         <CutHeadline lines={["QUEUE"]} size="clamp(44px, 8vw, 72px)" />
         <p className="t-system text-sm text-white/55">
           {rows.length} waiting
-          {cfg.enabled ? ` · auto-accept at ${cfg.threshold}` : " · scoring off"}
+          {cfg.enabled ? " · checking delegates" : " · checking off"}
         </p>
       </div>
 
@@ -70,24 +68,15 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
                 </span>
                 <span className="flex items-center gap-3">
                   {r.status === "under_review" && <Tag tone="gold">review</Tag>}
-                  {typeof r.ai_score === "number" && <Score n={r.ai_score} pass={cfg.threshold} />}
+                  {r.ai_verdict === "review" && <Tag tone="pink">checker says read it</Tag>}
                 </span>
               </summary>
 
               <div className="mt-5 flex flex-col gap-5 border-t border-lilac/15 pt-5">
                 {r.ai_rationale && (
                   <div>
-                    <h3 className="t-label text-[11px] text-gold">scoring note</h3>
+                    <h3 className="t-label text-[11px] text-gold">checker&rsquo;s note</h3>
                     <p className="t-system mt-1 text-sm text-white/75">{r.ai_rationale}</p>
-                    {r.ai_breakdown && (
-                      <ul className="mt-2 flex flex-wrap gap-3">
-                        {Object.entries(r.ai_breakdown).map(([k, v]) => (
-                          <li key={k} className="t-system text-xs text-white/45">
-                            {k}: <span className="text-white/80">{v}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
                     <p className="t-system mt-2 text-xs text-white/35">
                       board-only. the applicant never sees this.
                     </p>
@@ -146,10 +135,3 @@ function FilterChip({ label, href, on }: { label: string; href: string; on: bool
   );
 }
 
-function Score({ n, pass }: { n: number; pass: number }) {
-  return (
-    <span className={`t-display ${n >= pass ? "text-green" : "text-white/70"}`} style={{ fontSize: 28 }}>
-      {n}
-    </span>
-  );
-}

@@ -297,27 +297,18 @@ export async function savePayment(form: FormData): Promise<void> {
 
 export async function saveAi(form: FormData): Promise<void> {
   const me = await requireSuper();
-  /* Delegates are the only role that can ever be scored, so this is the only
+  /* Delegates are the only role the checker can ever see, so this is the only
      checkbox that can mean anything. Filtering here as well as in the form
-     means a hand-made POST cannot switch scoring on for chairs. */
+     means a hand-made POST cannot switch it on for chairs. */
   const roles = ROLES.filter((r) => r === "delegate" && form.get(`auto_${r}`) === "on");
-  const threshold = Math.max(0, Math.min(100, Number(str(form, "threshold")) || 80));
   await putSettings("ai", {
     enabled: form.get("enabled") === "on",
     model: str(form, "model") || "gemini-2.5-flash",
-    threshold,
     autoAcceptRoles: roles,
     firstTimerFairness: form.get("fairness") === "on",
-    weights: {
-      motivation: Number(str(form, "w_motivation")) || 25,
-      committeeReasoning: Number(str(form, "w_committee")) || 20,
-      situational: Number(str(form, "w_situational")) || 25,
-      skills: Number(str(form, "w_skills")) || 20,
-      experience: Number(str(form, "w_experience")) || 10,
-    },
     showRationaleToApplicant: false,
   }, me.email);
-  await log(me.email, "settings.ai", { detail: { threshold, autoAcceptRoles: roles } });
+  await log(me.email, "settings.ai", { detail: { autoAcceptRoles: roles } });
   revalidatePath("/eb/settings");
 }
 

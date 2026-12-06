@@ -44,6 +44,10 @@ export async function GET() {
         if (error) throw new Error(error.message);
         return `${count ?? 0} committees on the ballot`;
       }],
+      ["scoring", async () => {
+        const { probeScoring } = await import("@/lib/ai");
+        return await probeScoring();
+      }],
       ["sessions", async () => {
         const { signToken, readToken } = await import("@/lib/crypto");
         const t = signToken({ probe: true }, 30);
@@ -59,9 +63,21 @@ export async function GET() {
     }
   }
 
-  const ok = Object.values(checks).every((c) => c.ok);
+  /* Scoring is the one check that is allowed to fail without the deployment
+     being broken: without it delegates simply wait for the board, which is a
+     working state the app is designed around. It is reported either way so
+     nobody has to guess, but it does not turn the page red. */
+  const ok = Object.entries(checks).every(([name, c]) => name === "scoring" || c.ok);
   return NextResponse.json(
-    { ok, checks, hint: ok ? undefined : "fix whatever reads ok:false, then reload this page" },
+    {
+      ok,
+      checks,
+      hint: !ok
+        ? "fix whatever reads ok:false, then reload this page"
+        : checks.scoring?.ok === false
+          ? "the site works; delegate auto-acceptance is off until the scoring provider answers"
+          : undefined,
+    },
     { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } },
   );
 }

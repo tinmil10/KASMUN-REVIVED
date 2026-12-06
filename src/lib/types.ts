@@ -57,16 +57,8 @@ export type PaymentSettings = BankAccount & {
 export type AiSettings = {
   enabled: boolean;
   model: string;
-  threshold: number;
   autoAcceptRoles: Role[];
   firstTimerFairness: boolean;
-  weights: {
-    motivation: number;
-    committeeReasoning: number;
-    situational: number;
-    skills: number;
-    experience: number;
-  };
   showRationaleToApplicant: boolean;
 };
 
@@ -92,10 +84,8 @@ export type ApplicationRow = {
   files: UploadRef[];
   committee_prefs: string[];
   locale: string;
-  ai_score: number | null;
   ai_verdict: string | null;
   ai_rationale: string | null;
-  ai_breakdown: Record<string, number> | null;
   ai_model: string | null;
   ai_at: string | null;
   decided_by: string | null;

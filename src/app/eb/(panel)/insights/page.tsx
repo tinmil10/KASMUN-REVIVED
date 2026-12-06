@@ -108,16 +108,17 @@ export default async function Insights() {
           </ul>
         </Panel>
 
-        {/* --------------------------------------------- the scoring -- */}
-        <Panel title="automatic scoring">
+        {/* -------------------------------------------- the checker -- */}
+        <Panel title="automatic checking">
           <dl className="flex flex-col gap-3">
-            <Row term="scored by the model" value={String(data.scored)} />
-            <Row term="median score" value={data.medianScore === null ? "—" : String(data.medianScore)} />
+            <Row term="checked by the model" value={String(data.checked)} />
             <Row term="accepted by the model" value={String(data.byAi)} />
+            <Row term="sent to you by the model" value={String(data.sentToBoardByChecker)} />
             <Row term="decided by a person" value={String(data.byBoard)} />
           </dl>
           <p className="t-system mt-4 text-xs text-white/45">
-            the model only ever accepts or defers. every rejection on this site was made by a person.
+            there is no score. the checker either accepts a delegate outright or sends the application to
+            you — every rejection on this site was made by a person.
           </p>
         </Panel>
 

@@ -19,8 +19,8 @@ export type Insights = {
   acceptRate: number | null;
   byAi: number;
   byBoard: number;
-  scored: number;
-  medianScore: number | null;
+  checked: number;
+  sentToBoardByChecker: number;
   awaitingReview: number;
   /** Applications per day, oldest first, for the last 30 days. */
   daily: { day: string; n: number }[];
@@ -43,7 +43,7 @@ export async function insights(): Promise<Insights | null> {
   if (!hasDb()) return null;
 
   const [apps, pays, codes, ballots] = await Promise.all([
-    db().from("applications").select("role, status, school, ai_score, decided_by, decided_at, created_at"),
+    db().from("applications").select("role, status, school, ai_verdict, decided_by, decided_at, created_at"),
     db().from("payments").select("status, amount_minor, currency"),
     db().from("access_codes").select("used_at"),
     db().from("ballots").select("id", { count: "exact", head: true }),
@@ -51,7 +51,7 @@ export async function insights(): Promise<Insights | null> {
 
   type Row = {
     role: Role; status: AppStatus; school: string | null;
-    ai_score: number | null; decided_by: string | null;
+    ai_verdict: string | null; decided_by: string | null;
     decided_at: string | null; created_at: string;
   };
   const rows = (apps.data ?? []) as Row[];
@@ -59,24 +59,19 @@ export async function insights(): Promise<Insights | null> {
   const byRole = EMPTY_ROLES();
   const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<AppStatus, number>;
   const schools = new Map<string, number>();
-  const scores: number[] = [];
-  let byAi = 0, byBoard = 0;
+  let byAi = 0, byBoard = 0, checked = 0, sentToBoardByChecker = 0;
 
   for (const r of rows) {
     if (r.role in byRole) byRole[r.role]++;
     if (r.status in byStatus) byStatus[r.status]++;
-    if (typeof r.ai_score === "number") scores.push(r.ai_score);
+    if (r.ai_verdict) {
+      checked++;
+      if (r.ai_verdict !== "accept") sentToBoardByChecker++;
+    }
     if (r.decided_at) { if (r.decided_by === "ai") byAi++; else byBoard++; }
     const school = (r.school ?? "").trim();
     if (school) schools.set(school, (schools.get(school) ?? 0) + 1);
   }
-
-  scores.sort((a, b) => a - b);
-  const medianScore = scores.length
-    ? scores.length % 2
-      ? scores[(scores.length - 1) / 2]!
-      : Math.round((scores[scores.length / 2 - 1]! + scores[scores.length / 2]!) / 2)
-    : null;
 
   // Thirty dated buckets, so a quiet day is a gap in the chart and not a
   // missing bar that shifts everything after it.
@@ -119,8 +114,8 @@ export async function insights(): Promise<Insights | null> {
     accepted: byStatus.accepted,
     acceptRate: decided ? Math.round((byStatus.accepted / decided) * 100) : null,
     byAi, byBoard,
-    scored: scores.length,
-    medianScore,
+    checked,
+    sentToBoardByChecker,
     awaitingReview: byStatus.submitted + byStatus.under_review,
     daily,
     topSchools: [...schools.entries()]

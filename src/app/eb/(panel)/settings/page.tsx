@@ -139,20 +139,17 @@ export default async function Settings() {
       </Section>
 
       {/* ------------------------------------------------------------ ai -- */}
-      <Section title="automatic scoring">
+      <Section title="automatic checking">
         {!isSuper ? (
           <p className="t-system text-sm text-white/55">super-admins only.</p>
         ) : (
           <form action={saveAi} className="flex flex-col gap-5">
             <label className="flex items-center gap-3">
               <input type="checkbox" name="enabled" defaultChecked={cfg.enabled} className="size-5 accent-[#ffc646]" />
-              <span className="t-system text-sm">score applications as they arrive</span>
+              <span className="t-system text-sm">check delegate applications as they arrive</span>
             </label>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field name="threshold" label="accept at or above" type="number" defaultValue={String(cfg.threshold)} />
-              <Field name="model" label="model" defaultValue={cfg.model} placeholder="gemini-2.5-flash" />
-            </div>
+            <Field name="model" label="model" defaultValue={cfg.model} placeholder="gemini-2.5-flash" />
             <p className="t-system text-xs text-white/45">
               any model the configured provider serves. the provider itself lives in the deployment&rsquo;s
               environment, not here — changing the model is safe from this page.
@@ -169,10 +166,13 @@ export default async function Settings() {
               <p className="t-system mt-2 text-xs text-white/45">
                 delegates only, and that is fixed in the code rather than left to this page. chairs, admins,
                 volunteers, media and booths are a judgement about someone&rsquo;s part in running the
-                conference, not an essay to be marked — they are recorded and wait for you in the queue.
+                conference, not something a model should answer — they are recorded and wait for you in
+                the queue.
               </p>
               <p className="t-system mt-2 text-xs text-white/45">
-                a delegate below the threshold goes to the queue too. nobody is ever rejected automatically.
+                there is no grade and no score. the checker answers one question — accept outright, or
+                send it to you — and any delegate it does not accept lands in the queue. nobody is ever
+                rejected automatically.
               </p>
             </div>
 
@@ -181,18 +181,7 @@ export default async function Settings() {
               <span className="t-system text-sm">do not penalise first-timers for having no experience</span>
             </label>
 
-            <div>
-              <span className="t-label text-[10px] text-white/45">weights (out of 100)</span>
-              <div className="mt-2 grid gap-3 sm:grid-cols-5">
-                <Field name="w_motivation" label="motivation" type="number" defaultValue={String(cfg.weights.motivation)} />
-                <Field name="w_committee" label="committee" type="number" defaultValue={String(cfg.weights.committeeReasoning)} />
-                <Field name="w_situational" label="situational" type="number" defaultValue={String(cfg.weights.situational)} />
-                <Field name="w_skills" label="skills" type="number" defaultValue={String(cfg.weights.skills)} />
-                <Field name="w_experience" label="experience" type="number" defaultValue={String(cfg.weights.experience)} />
-              </div>
-            </div>
-
-            <button className="btn btn-gold self-start">save scoring</button>
+            <button className="btn btn-gold self-start">save checking</button>
           </form>
         )}
       </Section>

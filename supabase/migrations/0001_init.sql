@@ -53,10 +53,8 @@ create table applications (
   locale         text not null default 'en',
 
   -- AI evaluation. Board-only; never serialised to an applicant.
-  ai_score       int,
   ai_verdict     text,        -- 'accept' | 'review'
   ai_rationale   text,
-  ai_breakdown   jsonb,
   ai_model       text,
   ai_at          timestamptz,
 

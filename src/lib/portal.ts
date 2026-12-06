@@ -6,9 +6,9 @@ import type { AppStatus, PayStatus } from "@/lib/types";
 
 /* What an accepted person is allowed to see about themselves.
 
-   Deliberately not a `select *`: ai_score, ai_rationale and decision_note are
+   Deliberately not a `select *`: ai_verdict, ai_rationale and decision_note are
    the board's working notes. They are never projected here, so there is no
-   route by which a applicant's own portal can leak the model's opinion of
+   route by which an applicant's own portal can leak the model's opinion of
    them, whatever the board later turns on in settings. */
 
 export type PortalView = {

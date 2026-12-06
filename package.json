@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "eb:hash": "node scripts/eb-hash.mjs",
-    "smoke": "tsx --conditions=react-server scripts/smoke.mts && tsx --conditions=react-server scripts/score.smoke.mts"
+    "smoke": "AI_API_KEY=stub SESSION_SECRET=\"a2FzbXVuIG9mZmxpbmUgc21va2UgdGVzdCBrZXkhISE=\" tsx --conditions=react-server scripts/smoke.mts && AI_API_KEY=stub SESSION_SECRET=\"a2FzbXVuIG9mZmxpbmUgc21va2UgdGVzdCBrZXkhISE=\" tsx --conditions=react-server scripts/check.smoke.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
