@@ -20,14 +20,15 @@ type Result = { error?: string; ok?: boolean; note?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 /* ------------------------------------------------------------- sign in --
-   A member with an empty password_hash has never signed in. Rather than mail
-   out a temporary password, their first sign-in sets one. The email must
-   already be on the roster, so this is not self-registration. */
+   Sign in only. There is no self-registration and no claiming an account by
+   being the first to type its address: a member's password is set by the
+   super-admin, who passes it on out of band. An account whose password has
+   not been set yet cannot be signed into at all, so an email sitting on the
+   roster is not a door standing open. */
 
 export async function signIn(_: Result, form: FormData): Promise<Result> {
   const email = str(form, "email").toLowerCase();
   const password = String(form.get("password") ?? "");
-  const confirm = String(form.get("confirm") ?? "");
 
   if (!email || !password) return { error: "email and password, please" };
 
@@ -65,21 +66,16 @@ export async function signIn(_: Result, form: FormData): Promise<Result> {
   }
 
   try {
-    if (!member.password_hash) {
-      if (password.length < 10) return { error: "first time here — choose a password of at least 10 characters", note: "claim" };
-      if (password !== confirm) return { error: "those two passwords do not match", note: "claim" };
-      await db()
-        .from("eb_members")
-        .update({ password_hash: hashSecret(password), must_change: false, last_login_at: new Date().toISOString() })
-        .eq("id", member.id);
-      await log(member.email, "eb.password_set", { subjectType: "eb_member", subjectId: member.id });
-    } else {
-      if (!verifySecret(password, member.password_hash)) {
-        await log("anonymous", "eb.login_failed", { detail: { email } });
-        return refuse;
-      }
-      await db().from("eb_members").update({ last_login_at: new Date().toISOString() }).eq("id", member.id);
+    /* No password set means the admin has not issued one. Refused with the
+       same words as a wrong password, so this cannot be used to find out
+       which addresses are on the board. */
+    if (!member.password_hash || !verifySecret(password, member.password_hash)) {
+      await log("anonymous", "eb.login_failed", {
+        detail: { email, reason: member.password_hash ? "wrong password" : "no password issued yet" },
+      });
+      return refuse;
     }
+    await db().from("eb_members").update({ last_login_at: new Date().toISOString() }).eq("id", member.id);
 
     await setEbSession({ id: member.id, email: member.email, name: member.name, tier: member.tier as EbTier });
     await log(member.email, "eb.login", { subjectType: "eb_member", subjectId: member.id });
@@ -95,11 +91,66 @@ export async function signIn(_: Result, form: FormData): Promise<Result> {
   redirect("/eb/insights");
 }
 
-/** Does this email still need to choose a password? Drives the extra field. */
-export async function needsClaim(email: string): Promise<boolean> {
-  if (!email.trim()) return false;
-  const { data } = await db().from("eb_members").select("password_hash").ilike("email", email.trim()).maybeSingle();
-  return Boolean(data) && !data!.password_hash;
+/* ---------------------------------------------------------------- setup --
+   The first super-admin has to get a password from somewhere, and every way
+   of doing that is a trade-off. This one is open for the shortest possible
+   time: it works only while NOT ONE account on the board has a password, and
+   the moment the first one is set it stops existing — the page 404s and the
+   action refuses, permanently. So it is usable once, by the person who opens
+   the site first after it is deployed, and never again. Every later account
+   gets its password from the super-admin instead. */
+
+export async function boardNeedsSetup(): Promise<boolean> {
+  const { data, error } = await db().from("eb_members").select("password_hash");
+  if (error) throw new Error(error.message);
+  const rows = data ?? [];
+  // No roster at all is not "needs setup" — there would be nobody to set up.
+  return rows.length > 0 && rows.every((r) => !r.password_hash);
+}
+
+export async function setupFirstAdmin(_: Result, form: FormData): Promise<Result> {
+  const email = str(form, "email").toLowerCase();
+  const password = String(form.get("password") ?? "");
+  const confirm = String(form.get("confirm") ?? "");
+
+  try {
+    // Checked again here, not just when the page rendered: the window must be
+    // shut by the state of the database at the moment of writing.
+    if (!(await boardNeedsSetup())) {
+      return { error: "this board has already been set up. sign in with the password your admin gave you." };
+    }
+    if (password.length < 12) return { error: "choose a password of at least 12 characters" };
+    if (password !== confirm) return { error: "those two passwords do not match" };
+
+    const { data: member, error } = await db()
+      .from("eb_members")
+      .select("id, name, email, tier, active")
+      .ilike("email", email)
+      .eq("tier", "super")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!member || !member.active) {
+      await log("anonymous", "eb.setup_refused", { detail: { email } });
+      return { error: "that email is not the board's admin address" };
+    }
+
+    await db()
+      .from("eb_members")
+      .update({ password_hash: hashSecret(password), must_change: false, last_login_at: new Date().toISOString() })
+      .eq("id", member.id);
+
+    await setEbSession({ id: member.id, email: member.email, name: member.name, tier: member.tier as EbTier });
+    await log(member.email, "eb.setup_completed", { subjectType: "eb_member", subjectId: member.id });
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      return { error: `this deployment is missing ${e.varName}. open /api/health for the full list.` };
+    }
+    console.error("eb setup failed", e);
+    return { error: "setting up failed on the server. open /api/health to see why." };
+  }
+
+  // Outside the try: redirect() works by throwing, and must not be caught.
+  redirect("/eb/insights");
 }
 
 export async function signOut() {
@@ -325,7 +376,10 @@ export async function addMember(form: FormData): Promise<void> {
   const name = str(form, "name");
   const password = String(form.get("password") ?? "");
   if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
-  if (password && password.length < 10) return;   // the form says the same
+  /* A password is required, not optional. Creating an account without one used
+     to leave it claimable by whoever typed the address first; now the admin
+     chooses it here and tells the person themselves. */
+  if (password.length < 10) return;   // the form says the same
 
   await db().from("eb_members").upsert(
     {
@@ -333,16 +387,13 @@ export async function addMember(form: FormData): Promise<void> {
       email,
       department: str(form, "department") || null,
       tier: str(form, "tier") === "super" ? "super" : "secretariat",
-      // Blank means "unclaimed": they set it at first sign-in.
-      password_hash: password ? hashSecret(password) : "",
-      must_change: !password,
+      password_hash: hashSecret(password),
+      must_change: true,
       active: true,
     },
     { onConflict: "email" },
   );
-  await log(me.email, "eb.member_added", {
-    detail: { email, tier: str(form, "tier"), passwordSetByAdmin: Boolean(password) },
-  });
+  await log(me.email, "eb.member_added", { detail: { email, tier: str(form, "tier") } });
   revalidatePath("/eb/roster");
 }
 
@@ -357,23 +408,21 @@ export async function setMemberActive(form: FormData): Promise<void> {
   revalidatePath("/eb/roster");
 }
 
-/* With a password: the super-admin sets it and tells them. Without one: the
-   account goes back to unclaimed and the member chooses at next sign-in. */
+/* The super-admin sets the new password and passes it on. There is no option
+   to blank it: an account with no password cannot be signed into, and leaving
+   one in that state used to mean whoever typed the address first owned it. */
 export async function resetMemberPassword(form: FormData): Promise<void> {
   const me = await requireSuper();
   const id = str(form, "id");
   const password = String(form.get("password") ?? "");
-  if (password && password.length < 10) return;
+  if (password.length < 10) return;
 
   await db().from("eb_members").update({
-    password_hash: password ? hashSecret(password) : "",
-    must_change: !password,
+    password_hash: hashSecret(password),
+    must_change: true,
   }).eq("id", id);
 
-  await log(me.email, "eb.password_reset", {
-    subjectType: "eb_member", subjectId: id,
-    detail: { setByAdmin: Boolean(password) },
-  });
+  await log(me.email, "eb.password_reset", { subjectType: "eb_member", subjectId: id });
   revalidatePath("/eb/roster");
 }
 

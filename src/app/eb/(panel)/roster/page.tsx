@@ -58,17 +58,16 @@ export default async function Roster() {
               type="password"
               autoComplete="new-password"
               minLength={10}
-              placeholder="leave blank"
+              required
               className="field t-keepcase"
             />
           </label>
           <button className="btn btn-gold">add</button>
         </form>
         <p className="t-system mt-3 text-xs text-white/45">
-          set a password here and pass it to them yourself — at least 10 characters. leave it blank and the
-          account stays <span className="text-pink">not claimed</span>: they sign in with this email and
-          choose their own password the first time, so no password has to be sent anywhere. either way you
-          can change it later.
+          you choose the password here — at least 10 characters — and pass it to them yourself. there is no
+          sign-up: an email on this list cannot be signed into until you have given it a password, so adding
+          someone is never a door left open. you can change it any time below.
         </p>
       </section>
 
@@ -79,7 +78,7 @@ export default async function Roster() {
               <span className="t-system t-keepcase flex flex-wrap items-center gap-3">
                 {m.name}
                 {m.tier === "super" && <Tag tone="gold">super</Tag>}
-                {!m.password_hash && <Tag tone="pink">not claimed</Tag>}
+                {!m.password_hash && <Tag tone="pink">no password yet</Tag>}
                 {!m.active && <span className="t-label text-[10px] text-white/40">disabled</span>}
               </span>
               <span className="t-system t-keepcase text-xs text-white/45">
@@ -96,6 +95,7 @@ export default async function Roster() {
                   type="password"
                   autoComplete="new-password"
                   minLength={10}
+                  required
                   placeholder="new password"
                   aria-label={`new password for ${m.name}`}
                   className="field t-keepcase !min-h-9 w-40 !py-1 text-xs"
@@ -113,10 +113,10 @@ export default async function Roster() {
       </ul>
 
       <p className="t-system mt-6 text-xs text-white/40">
-        typing a new password sets it immediately; leaving the box empty and pressing
-        <span className="text-white/60"> set </span> clears it instead, putting the account back to
-        <span className="text-pink"> not claimed</span>. the last active super-admin cannot be disabled or
-        demoted — the database refuses it, so the board cannot lock itself out.
+        typing a new password and pressing <span className="text-white/60">set</span> replaces theirs
+        immediately — tell them the new one. a password cannot be cleared from here, because an account
+        with none can never be signed into. the last active super-admin cannot be disabled or demoted —
+        the database refuses it, so the board cannot lock itself out.
       </p>
     </>
   );
