@@ -1,0 +1,124 @@
+import "server-only";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
+import { db } from "@/lib/supabase/server";
+import { hasDb } from "@/lib/env.server";
+import { ROLES, type Role } from "@/lib/forms";
+import type {
+  AiSettings, CapacitySettings, ConferenceSettings, PaymentSettings,
+  RoleWindow, WindowSettings, WindowState,
+} from "@/lib/types";
+
+/* Defaults matter: the board can empty any field from the panel, and a page
+   that renders "undefined" because somebody cleared a value is worse than one
+   that renders a blank. Every getter merges over these. */
+
+const CONFERENCE: ConferenceSettings = {
+  name: "KASMUN REVIVED", short: "KASMUN", tagline: "the committees come back",
+  edition: "", dates: "", venue: "", city: "", contactEmail: "", instagram: "",
+};
+
+const WINDOW: RoleWindow = { enabled: true, open: null, close: null };
+
+const emptyAccount = { bank: "", holder: "", account: "", iban: "", swift: "" };
+
+const PAYMENT: PaymentSettings = {
+  ...emptyAccount,
+  currency: "SAR", reference: "", qrPath: "",
+  accounts: {},
+  fees: { delegate: 0, chair: 0, admin: 0, volunteer: 0, media: 0, booth: 0 },
+  feeNotes: { delegate: "", chair: "", admin: "", volunteer: "", media: "", booth: "" },
+  instructions: "",
+};
+
+const AI: AiSettings = {
+  enabled: false, model: "claude-opus-5", threshold: 80,
+  autoAcceptRoles: ["delegate"], firstTimerFairness: true,
+  weights: { motivation: 25, committeeReasoning: 20, situational: 25, skills: 20, experience: 10 },
+  showRationaleToApplicant: false,
+};
+
+/* Stored settings are cached per key and invalidated when the board saves, so
+   a page that only needs the conference name stays prerenderable. The clock is
+   the dynamic part, and it lives in windowState() alone. */
+async function raw(key: string): Promise<Record<string, unknown>> {
+  "use cache";
+  cacheTag(settingsTag(key));
+  cacheLife({ stale: 60, revalidate: 30, expire: 3600 });
+  if (!hasDb()) return {};
+  const { data } = await db().from("settings").select("value").eq("key", key).maybeSingle();
+  return (data?.value ?? {}) as Record<string, unknown>;
+}
+
+export const settingsTag = (key: string) => `settings:${key}`;
+
+async function group<T>(key: string, fallback: T): Promise<T> {
+  return { ...fallback, ...((await raw(key)) as Partial<T>) };
+}
+
+export const conference = () => group("conference", CONFERENCE);
+export const payment = () => group("payment", PAYMENT);
+export const ai = () => group("ai", AI);
+
+export async function windows(): Promise<WindowSettings> {
+  const stored = (await raw("windows")) as Partial<Record<Role, Partial<RoleWindow>>>;
+  const out = {} as WindowSettings;
+  for (const r of ROLES) out[r] = { ...WINDOW, ...(stored[r] ?? {}) };
+  return out;
+}
+
+export async function capacity(): Promise<CapacitySettings> {
+  const stored = (await raw("capacity")) as Partial<Record<Role, number | null>>;
+  const out = {} as CapacitySettings;
+  for (const r of ROLES) out[r] = stored[r] ?? null;
+  return out;
+}
+
+export async function putSettings(key: string, value: unknown, by: string) {
+  await db().from("settings").upsert({ key, value, updated_by: by, updated_at: new Date().toISOString() });
+  revalidateTag(settingsTag(key), "max");
+}
+
+/* "closing" exists so the front page can say a form is about to shut without
+   the board having to remember to flip a switch at midnight. */
+export function windowState(w: RoleWindow, now = Date.now()): WindowState {
+  if (!w.enabled) return "closed";
+  const open = w.open ? Date.parse(w.open) : null;
+  const close = w.close ? Date.parse(w.close) : null;
+  if (open !== null && now < open) return "soon";
+  if (close !== null && now >= close) return "closed";
+  if (close !== null && close - now < 48 * 3600 * 1000) return "closing";
+  return "open";
+}
+
+export function isAcceptingApplications(w: RoleWindow, now = Date.now()): boolean {
+  const s = windowState(w, now);
+  return s === "open" || s === "closing";
+}
+
+/** Minor units to a display string: 5000 -> "50 SAR", 0 -> "free". */
+export function money(minor: number | null | undefined, currency: string): string {
+  if (!minor) return "free";
+  const major = minor / 100;
+  const n = Number.isInteger(major) ? String(major) : major.toFixed(2);
+  return `${n} ${currency}`;
+}
+
+/** The account a given role pays into, falling back to the single fees account. */
+export function accountFor(p: PaymentSettings, role: Role) {
+  const override = p.accounts?.[role];
+  const base = { bank: p.bank, holder: p.holder, account: p.account, iban: p.iban, swift: p.swift };
+  if (!override) return base;
+  // An override only wins field by field, so filling in one line in the panel
+  // cannot silently blank the rest of an account.
+  return {
+    bank: override.bank || base.bank,
+    holder: override.holder || base.holder,
+    account: override.account || base.account,
+    iban: override.iban || base.iban,
+    swift: override.swift || base.swift,
+  };
+}
+
+export function hasBankDetails(a: { bank: string; iban: string; account: string }): boolean {
+  return Boolean(a.iban.trim() || a.account.trim());
+}

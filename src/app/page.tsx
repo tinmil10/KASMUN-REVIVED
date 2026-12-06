@@ -1,0 +1,119 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { CutHeadline } from "@/components/brand/CutHeadline";
+import { ResponsiveLogo } from "@/components/brand/Logo";
+import { StatusChip } from "@/components/brand/StatusChip";
+import { SystemLine, Tag } from "@/components/brand/Tag";
+import { DataRain, SignalRings } from "@/components/brand/Decor";
+import { ROLES, ROLE_INFO } from "@/lib/forms";
+import { conference, windowState, windows } from "@/lib/settings";
+
+/* The shell prerenders. Only the role grid depends on the clock, so only it is
+   deferred — the page paints its identity immediately and the chips land a
+   moment later rather than the whole page waiting on a round trip. */
+async function RoleGrid() {
+  await connection();
+  const win = await windows();
+
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {ROLES.map((role) => {
+        const state = windowState(win[role]);
+        const live = state === "open" || state === "closing";
+        const info = ROLE_INFO[role];
+        return (
+          <li key={role} className="panel flex flex-col gap-3 p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="t-label text-[13px]">{info.label}</h3>
+              <StatusChip state={state} />
+            </div>
+            <p className="t-system text-sm text-white/70">{info.blurb}</p>
+            <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+              <span className="t-system text-xs text-white/45">
+                {info.pays ? "fee applies" : "no fee"}
+                {info.bilingual ? " · عربي / english" : ""}
+              </span>
+              {live ? (
+                <Link href={`/apply/${role}`} className="t-label text-[11px] text-gold underline decoration-dotted underline-offset-4">
+                  open form
+                </Link>
+              ) : (
+                <span className="t-label text-[11px] text-white/35">unavailable</span>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function RoleGridSkeleton() {
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+      {ROLES.map((r) => (
+        <li key={r} className="skeleton h-[148px] rounded-[14px]" />
+      ))}
+    </ul>
+  );
+}
+
+export default async function Home() {
+  const conf = await conference();
+
+  return (
+    <main id="main" className="relative min-h-dvh overflow-hidden px-6 py-10 sm:px-10">
+      <SignalRings className="-right-[18%] -top-[12%] w-[70vw] max-w-[760px]" />
+      <DataRain className="right-6 top-[46vh] hidden lg:flex" seed={19} />
+
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-6">
+        <ResponsiveLogo priority />
+        <nav className="flex flex-wrap items-center gap-3">
+          <Link href="/portal" className="btn btn-ghost">my code</Link>
+          <Link href="/eb" className="btn btn-ghost">executive board</Link>
+        </nav>
+      </header>
+
+      <section className="relative z-10 mx-auto mt-[12vh] max-w-5xl">
+        <div className="viewfinder px-2 py-6 sm:px-6">
+          <span className="vf-b" aria-hidden="true" />
+          <CutHeadline
+            lines={["HEAD", "QUARTERS"]}
+            mobileLines={["HEAD", "QUAR", "TERS"]}
+            mobileSize="clamp(48px, 18vw, 92px)"
+            size="clamp(56px, 11vw, 132px)"
+            hairlines
+            label={conf.short || "KASMUN"}
+            scan
+            bleed="24px"
+          />
+          <SystemLine className="mt-8 max-w-xl text-balance" cursor>
+            {conf.tagline || "the committees come back"}
+            {conf.dates ? ` — ${conf.dates}` : ""}
+            {conf.venue ? `, ${conf.venue}` : ""}
+          </SystemLine>
+
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Link href="/apply" className="btn btn-gold">apply now</Link>
+            {conf.edition && <Tag tone="pink">{conf.edition}</Tag>}
+          </div>
+        </div>
+      </section>
+
+      <section className="relative z-10 mx-auto mt-16 max-w-5xl pb-16">
+        <h2 className="t-label mb-5 text-lilac">ways to take part</h2>
+        <Suspense fallback={<RoleGridSkeleton />}>
+          <RoleGrid />
+        </Suspense>
+      </section>
+
+      <footer className="relative z-10 mx-auto max-w-5xl border-t border-lilac/20 pt-6">
+        <SystemLine className="text-xs text-white/45">
+          {conf.name}
+          {conf.contactEmail ? ` · ${conf.contactEmail}` : ""}
+        </SystemLine>
+      </footer>
+    </main>
+  );
+}
