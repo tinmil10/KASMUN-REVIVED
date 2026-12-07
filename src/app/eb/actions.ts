@@ -439,3 +439,28 @@ export async function resetMemberPassword(_: Result, form: FormData): Promise<Re
   revalidatePath("/eb/roster");
   return { ok: true, note: "changed — tell them the new one." };
 }
+
+/* ------------------------------------------------------- google sheets ----
+   One button, the whole table. The sheet is replaced rather than appended to,
+   so pressing it twice does not give the board two of every applicant. */
+
+export async function pushApplications(_: Result, __: FormData): Promise<Result> {
+  const me = await requireEb();
+  try {
+    const { pushToSheet } = await import("@/lib/sheets");
+    const out = await pushToSheet();
+    const total = out.tabs.reduce((n, t) => n + t.rows, 0);
+
+    await log(me.email, "applications.pushed_to_sheet", {
+      detail: { total, tabs: out.tabs },
+    });
+    revalidatePath("/eb/export");
+    return { ok: true, note: `${total} ${total === 1 ? "application" : "applications"} written to the sheet.` };
+  } catch (e) {
+    // Google's own wording is more use to whoever has to fix it than ours.
+    const why = e instanceof Error ? e.message : String(e);
+    console.error("pushing to the sheet failed", e);
+    await log(me.email, "applications.push_failed", { detail: { error: why } });
+    return { error: why };
+  }
+}

@@ -106,6 +106,7 @@ const COMMITTEE_PREF: Question = {
 const delegate: FormItem[] = [
   { sec: "Personal info" },
   { id: "name",   q: "Full name", type: "text", req: true },
+  { id: "gender", q: "Gender", type: "select", options: GENDER, req: true, hint: "used for seating, dress code and the arrangements set out in the code of conduct." },
   { id: "age",    q: "Age", type: "text", req: true },
   { id: "grade",  q: "Grade level", type: "select", options: GRADE, req: true },
   { id: "phone",  q: "Phone number", type: "text", req: true },
@@ -128,6 +129,7 @@ const delegate: FormItem[] = [
   { sec: "Miscellaneous" },
   { id: "dietary", q: "Any allergies or dietary restrictions? If so, please list them.", type: "textarea", req: true },
   { id: "access", q: "Any disabilities or accessibility requirements we should be aware of?", type: "textarea", req: true },
+  { id: "emerg", q: "Emergency contact name & number", type: "text", req: true },
 
   { sec: "Agreement" },
   AGREE,
@@ -136,6 +138,7 @@ const delegate: FormItem[] = [
 const chair: FormItem[] = [
   { sec: "Personal info" },
   { id: "name",   q: "Full name", type: "text", req: true },
+  { id: "gender", q: "Gender", type: "select", options: GENDER, req: true, hint: "used for seating, dress code and the arrangements set out in the code of conduct." },
   { id: "age",    q: "Age", type: "text", req: true },
   { id: "phone",  q: "Phone number", type: "text", req: true },
   { id: "email",  q: "Email address", type: "text", req: true },
@@ -154,6 +157,7 @@ const chair: FormItem[] = [
   { sec: "Miscellaneous" },
   { id: "dietary", q: "Any allergies or dietary restrictions? If so, please list them.", type: "textarea", req: true },
   { id: "access", q: "Any disabilities or accessibility requirements we should be aware of?", type: "textarea", req: true },
+  { id: "emerg", q: "Emergency contact name & number", type: "text", req: true },
 
   { sec: "Agreement" },
   AGREE,

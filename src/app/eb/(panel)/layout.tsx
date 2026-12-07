@@ -11,6 +11,7 @@ const NAV = [
   { href: "/eb/queue", label: "queue" },
   { href: "/eb/people", label: "accepted" },
   { href: "/eb/committees", label: "committees" },
+  { href: "/eb/export", label: "export" },
   { href: "/eb/settings", label: "settings" },
 ];
 

@@ -94,6 +94,22 @@ ok("the other forms are not", !questionsOf("delegate").some((q) => "qAr" in q &&
     ROLES.filter((r) => questionsOf(r).some((q) => q.type === "committees")).join(",") === "delegate");
 }
 
+console.log("\nthe export");
+{
+  const { toCsv, toTsv } = await import("../src/lib/exports");
+  const sheet = {
+    role: "delegate" as const,
+    title: "delegate",
+    headers: ["name", "note"],
+    rows: [["Ali", 'he said "hi", then left'], ["=1+1", "line\nbreak"]],
+  };
+  const csv = toCsv(sheet);
+  ok("a quote in an answer is escaped, not lost", csv.includes('"he said ""hi"", then left"'));
+  ok("a cell that looks like a formula is defused", csv.includes(`"'=1+1"`));
+  ok("tsv keeps one row per application", toTsv(sheet).split("\n").length === 3);
+  ok("tsv has no stray tabs or newlines inside a cell", !toTsv(sheet).split("\n").some((l) => l.split("\t").length !== 2));
+}
+
 console.log("\nmoney");
 {
   const { money } = await import("../src/lib/settings");

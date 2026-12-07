@@ -33,6 +33,11 @@ export const OPTIONAL_VARS = [
   "AI_API_KEY",
   "AI_BASE_URL",
   "AI_MODEL",
+  /* The sheet export. Without these the panel shows the three steps to set
+     them up, and the copy and csv buttons work regardless. */
+  "GOOGLE_SERVICE_ACCOUNT_EMAIL",
+  "GOOGLE_PRIVATE_KEY",
+  "GOOGLE_SHEET_ID",
 ] as const;
 
 export function envPresence(): { missing: string[]; present: string[]; optionalMissing: string[] } {
