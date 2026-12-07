@@ -46,8 +46,10 @@ export type PaymentSettings = BankAccount & {
   qrPath: string;
   /** Per-role override of the account above, e.g. a separate delegate deposit. */
   accounts: Partial<Record<Role, BankAccount>>;
-  /** Minor units (halalas). 0 means this role pays nothing. */
+  /** Minor units (halalas). 0 means the board has not priced this role yet. */
   fees: Record<Role, number>;
+  /** Roles the board has declared free. Says "free" rather than "not priced". */
+  freeRoles: Role[];
   feeNotes: Record<Role, string>;
   instructions: string;
 };

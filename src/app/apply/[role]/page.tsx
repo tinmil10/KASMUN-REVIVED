@@ -9,7 +9,7 @@ import { ApplyForm } from "@/components/apply/ApplyForm";
 import { FORMS, ROLES, ROLE_INFO, type Role } from "@/lib/forms";
 import { committees } from "@/lib/data";
 import {
-  conference, feeNote, isAcceptingApplications, money, payment, windowState, windows,
+  conference, feeNote, isAcceptingApplications, isFree, money, payment, windowState, windows,
 } from "@/lib/settings";
 
 export async function generateStaticParams() {
@@ -38,6 +38,7 @@ export default async function ApplyRole({ params }: { params: Promise<{ role: st
      told an applicant nothing, and the real answer comes on their own payment
      screen after a decision either way. */
   const fee = pay.fees?.[role] ?? 0;
+  const free = isFree(pay, role);
   const note = feeNote(pay.feeNotes?.[role], fee, pay.currency);
 
   return (
@@ -57,14 +58,18 @@ export default async function ApplyRole({ params }: { params: Promise<{ role: st
 
         <SystemLine className="mt-5 max-w-xl">{info.blurb.toLowerCase()}</SystemLine>
 
-        {fee > 0 && (
+        {(free || fee > 0) && (
           <div className="panel mt-7 flex flex-wrap items-baseline gap-x-4 gap-y-1 p-4 sm:p-5">
-            <span className="t-label text-[11px] text-lilac">application fee</span>
+            <span className="t-label text-[11px] text-lilac">
+              {free ? "taking part costs" : "application fee"}
+            </span>
             <span className="t-display text-gold" style={{ fontSize: "clamp(22px,5vw,28px)" }}>
-              {money(fee, pay.currency)}
+              {free ? "free" : money(fee, pay.currency)}
             </span>
             <span className="t-system w-full text-xs text-white/50">
-              {note || "payable after you are accepted, from your own portal. nothing is due to apply."}
+              {free
+                ? note || "there is nothing to pay for this role."
+                : note || "payable after you are accepted, from your own portal. nothing is due to apply."}
             </span>
           </div>
         )}

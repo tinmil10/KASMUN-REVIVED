@@ -7,7 +7,7 @@ import { StatusChip } from "@/components/brand/StatusChip";
 import { SystemLine } from "@/components/brand/Tag";
 import { SignalRings } from "@/components/brand/Decor";
 import { ROLES, ROLE_INFO } from "@/lib/forms";
-import { conference, money, payment, windowState, windows } from "@/lib/settings";
+import { conference, payment, priceLabel, windowState, windows } from "@/lib/settings";
 
 export const metadata = { title: "Apply — KASMUN REVIVED" };
 
@@ -21,7 +21,6 @@ async function Choices() {
         const state = windowState(win[role]);
         const live = state === "open" || state === "closing";
         const info = ROLE_INFO[role];
-        const fee = pay.fees?.[role] ?? 0;
 
         const card = (
           <div className="panel flex h-full flex-col gap-3 p-6 transition-colors group-hover:border-gold/60">
@@ -36,7 +35,7 @@ async function Choices() {
               </p>
             )}
             <div className="mt-auto flex items-center justify-between gap-3 border-t border-lilac/15 pt-3">
-              <span className="t-label text-[11px] text-white/55">{money(fee, pay.currency)}</span>
+              <span className="t-label text-[11px] text-white/55">{priceLabel(pay, role)}</span>
               <span className={`t-label text-[11px] ${live ? "text-gold" : "text-white/35"}`}>
                 {live ? "start →" : state === "soon" ? "not open yet" : "closed"}
               </span>

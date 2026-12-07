@@ -26,6 +26,7 @@ const PAYMENT: PaymentSettings = {
   currency: "SAR", reference: "", qrPath: "",
   accounts: {},
   fees: { delegate: 0, chair: 0, admin: 0, volunteer: 0, media: 0, booth: 0 },
+  freeRoles: [],
   feeNotes: { delegate: "", chair: "", admin: "", volunteer: "", media: "", booth: "" },
   instructions: "",
 };
@@ -95,9 +96,10 @@ export function isAcceptingApplications(w: RoleWindow, now = Date.now()): boolea
 }
 
 /** Minor units to a display string: 5000 -> "50 SAR".
-    Every role carries a fee, so an amount of zero does not mean free — it
-    means the board has not set it yet. The site says that rather than
-    promising something it will have to take back. */
+    An amount of zero does not mean free — it means the board has not set it
+    yet. The site says that rather than promising something it will have to
+    take back. A role the board has actually declared free goes through
+    priceLabel() below, which is the only thing that prints "free". */
 export function money(minor: number | null | undefined, currency: string): string {
   if (!minor) return "fee to be confirmed";
   const major = minor / 100;
@@ -119,6 +121,21 @@ export function feeNote(template: string | undefined, minor: number | null | und
     ? t.replaceAll("{fee}", money(minor, currency))
     : t.replace(/\s*\{fee\}\s*/g, " ");
   return filled.replace(/\s+/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
+}
+
+/** Whether the board has said this role pays nothing. */
+export function isFree(p: PaymentSettings, role: Role): boolean {
+  return (p.freeRoles ?? []).includes(role);
+}
+
+/** What a role costs, in the three states it can be in.
+
+    "free" is a promise, so it is only ever printed for a role the board has
+    explicitly declared free — never inferred from an amount of zero, which is
+    how a role nobody had priced yet ended up advertised as costing nothing. */
+export function priceLabel(p: PaymentSettings, role: Role): string {
+  if (isFree(p, role)) return "free";
+  return money(p.fees?.[role] ?? 0, p.currency);
 }
 
 /** The account a given role pays into, falling back to the single fees account. */

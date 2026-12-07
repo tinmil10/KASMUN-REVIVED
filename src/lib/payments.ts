@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/supabase/server";
-import { payment } from "@/lib/settings";
+import { isFree, payment } from "@/lib/settings";
 import type { Role } from "@/lib/forms";
 
 /* Opening a payment lived in two places and drifted apart, which is how the
@@ -11,16 +11,20 @@ import type { Role } from "@/lib/forms";
 export async function openPayment(applicationId: string, role: Role) {
   const pay = await payment();
   const amount = pay.fees?.[role] ?? 0;
+  const free = isFree(pay, role);
 
   await db().from("payments").upsert(
     {
       application_id: applicationId,
       role,
-      // null, not 0: "not priced yet" rather than "nothing to pay".
-      amount_minor: amount > 0 ? amount : null,
+      // 0 for a role the board has declared free; otherwise null rather than
+      // 0, which reads as "not priced yet" rather than "nothing to pay".
+      amount_minor: free ? 0 : amount > 0 ? amount : null,
       currency: pay.currency || "SAR",
-      // Always due. Waiving is a decision a person makes, in the panel.
-      status: "due",
+      /* Due unless the board has said the role is free. Waiving an individual
+         is still a decision a person makes in the panel — this only follows a
+         decision the board already made about the whole role. */
+      status: free ? "waived" : "due",
     },
     { onConflict: "application_id" },
   );

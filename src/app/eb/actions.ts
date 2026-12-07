@@ -307,9 +307,11 @@ export async function savePayment(form: FormData): Promise<void> {
 
   const fees: Record<string, number> = {};
   const feeNotes: Record<string, string> = {};
+  const freeRoles: Role[] = [];
   for (const r of ROLES) {
     fees[r] = toMinor(str(form, `fee_${r}`));
     feeNotes[r] = str(form, `note_${r}`);
+    if (form.get(`free_${r}`) === "on") freeRoles.push(r);
   }
 
   await putSettings("payment", {
@@ -330,13 +332,20 @@ export async function savePayment(form: FormData): Promise<void> {
     },
     fees,
     feeNotes,
+    freeRoles,
   }, me.email);
 
-  // Anyone who has not paid yet picks up a changed fee; a settled payment is
-  // left exactly as it was.
+  /* Anyone who has not paid yet picks up a changed fee; a settled payment is
+     left exactly as it was. Making a role free waives what is still open on
+     it. Taking free away only restores the amount: a waived row is left
+     waived, because the board waives individual people too and a bulk reset
+     here would quietly bill somebody who had been let off. */
   for (const r of ROLES) {
+    const free = freeRoles.includes(r);
     await db().from("payments")
-      .update({ amount_minor: fees[r] > 0 ? fees[r] : null })
+      .update(free
+        ? { amount_minor: 0, status: "waived" }
+        : { amount_minor: fees[r] > 0 ? fees[r] : null })
       .eq("role", r).in("status", ["due", "submitted"]);
   }
 

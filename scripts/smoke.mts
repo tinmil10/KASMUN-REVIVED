@@ -110,6 +110,25 @@ console.log("\nthe export");
   ok("tsv has no stray tabs or newlines inside a cell", !toTsv(sheet).split("\n").some((l) => l.split("\t").length !== 2));
 }
 
+console.log("\nwhat a role costs");
+{
+  const { priceLabel, isFree, money } = await import("../src/lib/settings");
+  const base = {
+    bank: "", holder: "", account: "", iban: "", swift: "",
+    currency: "SAR", reference: "", qrPath: "", accounts: {}, instructions: "",
+    fees: { delegate: 14000, chair: 12000, admin: 7000, volunteer: 7000, media: 7000, booth: 0 },
+    feeNotes: { delegate: "", chair: "", admin: "", volunteer: "", media: "", booth: "" },
+    freeRoles: ["booth" as const],
+  };
+  ok("a priced role prints its amount", priceLabel(base, "delegate") === "140 SAR", priceLabel(base, "delegate"));
+  ok("a role declared free prints free", priceLabel(base, "booth") === "free");
+  ok("free is never inferred from an amount of zero",
+    priceLabel({ ...base, freeRoles: [] }, "booth") === "fee to be confirmed",
+    priceLabel({ ...base, freeRoles: [] }, "booth"));
+  ok("money() alone still refuses to say free", money(0, "SAR") === "fee to be confirmed");
+  ok("isFree only knows what it was told", isFree(base, "booth") && !isFree(base, "media"));
+}
+
 console.log("\nmoney");
 {
   const { money } = await import("../src/lib/settings");

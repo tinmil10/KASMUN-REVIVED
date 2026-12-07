@@ -101,16 +101,27 @@ export default async function Settings() {
               <h3 className="t-label text-[11px] text-lilac">what each role pays</h3>
               <div className="mt-3 flex flex-col gap-3">
                 {ROLES.map((r) => (
-                  <div key={r} className="grid items-end gap-3 sm:grid-cols-[150px_140px_1fr]">
+                  <div key={r} className="grid items-end gap-3 sm:grid-cols-[150px_140px_90px_1fr]">
                     <span className="t-system text-sm">{ROLE_INFO[r].label}</span>
                     <Field name={`fee_${r}`} label="amount" defaultValue={major(pay.fees?.[r] ?? 0)} placeholder="0" />
+                    <label className="flex items-center gap-2 pb-3">
+                      <input
+                        type="checkbox"
+                        name={`free_${r}`}
+                        defaultChecked={(pay.freeRoles ?? []).includes(r)}
+                        className="tickbox"
+                      />
+                      <span className="t-label text-[10px] text-white/45">free</span>
+                    </label>
                     <Field name={`note_${r}`} label="note under the amount" defaultValue={pay.feeNotes?.[r] ?? ""} />
                   </div>
                 ))}
               </div>
               <p className="t-system mt-2 text-xs text-white/45">
-                every role carries a fee, so 0 is not free — it shows as
-                <span className="t-keepcase"> fee to be confirmed </span> until you set an amount.
+                0 on its own is not free — it shows as
+                <span className="t-keepcase"> fee to be confirmed </span> until you set an amount. tick
+                <span className="t-keepcase"> free </span> to say a role costs nothing, which is a promise
+                and so has to be said out loud rather than guessed from an empty box.
                 <span className="t-keepcase"> {"{fee}"} </span> inside a note is replaced by the amount.
                 changing a fee updates everyone who has not been marked paid.
               </p>
