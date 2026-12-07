@@ -5,6 +5,7 @@ import { hasDb } from "@/lib/env.server";
 import { ROLES, ROLE_INFO, questionsOf, type Role } from "@/lib/forms";
 import { decide } from "@/app/eb/actions";
 import { ai } from "@/lib/settings";
+import { myRoles } from "@/lib/session";
 
 type Row = {
   id: string; role: Role; status: string; full_name: string; email: string; school: string | null;
@@ -14,7 +15,10 @@ type Row = {
 
 export default async function Queue({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const { role: filter } = await searchParams;
-  const cfg = await ai();
+  const [cfg, mine] = await Promise.all([ai(), myRoles()]);
+  // The queue only ever contains this member's department. The filter chips
+  // narrow within that; they cannot widen past it.
+  const visible = ROLES.filter((r) => mine.includes(r));
 
   let rows: Row[] = [];
   /* Committee names by slug. The application stores the slug, and a queue that
@@ -25,9 +29,10 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
       .from("applications")
       .select("id, role, status, full_name, email, school, created_at, answers, ai_rationale, ai_verdict")
       .in("status", ["submitted", "under_review"])
+      .in("role", visible)
       .order("created_at", { ascending: true })
       .limit(200);
-    if (filter && ROLES.includes(filter as Role)) q = q.eq("role", filter);
+    if (filter && visible.includes(filter as Role)) q = q.eq("role", filter);
     const { data } = await q;
     rows = (data ?? []) as Row[];
 
@@ -46,8 +51,8 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
       </div>
 
       <nav className="mt-6 flex flex-wrap gap-2">
-        <FilterChip label="all" href="/eb/queue" on={!filter} />
-        {ROLES.map((r) => (
+        {visible.length > 1 && <FilterChip label="all" href="/eb/queue" on={!filter} />}
+        {visible.map((r) => (
           <FilterChip key={r} label={ROLE_INFO[r].label} href={`/eb/queue?role=${r}`} on={filter === r} />
         ))}
       </nav>

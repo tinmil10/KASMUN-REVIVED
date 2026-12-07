@@ -42,14 +42,21 @@ export type Insights = {
 const EMPTY_ROLES = () => Object.fromEntries(ROLES.map((r) => [r, 0])) as Record<Role, number>;
 const STATUSES: AppStatus[] = ["submitted", "under_review", "accepted", "rejected", "waitlisted", "withdrawn"];
 
-export async function insights(): Promise<Insights | null> {
+/* Scoped to the roles the reader may see. A department opening insights gets
+   its own numbers, not the conference's: the counts, the money and the
+   committee demand are all filtered the same way the queue is, so there is no
+   back door to another department's figures through a dashboard. */
+export async function insights(roles: readonly Role[]): Promise<Insights | null> {
   if (!hasDb()) return null;
+  if (!roles.length) return null;
+  const scope = [...roles];
 
   const [apps, pays, codes, prefs, coms] = await Promise.all([
-    db().from("applications").select("role, status, school, ai_verdict, decided_by, decided_at, created_at"),
-    db().from("payments").select("status, amount_minor, currency"),
-    db().from("access_codes").select("used_at"),
-    db().from("applications").select("committee_prefs"),
+    db().from("applications")
+      .select("role, status, school, ai_verdict, decided_by, decided_at, created_at").in("role", scope),
+    db().from("payments").select("status, amount_minor, currency").in("role", scope),
+    db().from("access_codes").select("used_at").in("role", scope),
+    db().from("applications").select("committee_prefs").in("role", scope),
     db().from("committees").select("slug, name"),
   ]);
 

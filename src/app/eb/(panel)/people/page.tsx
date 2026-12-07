@@ -6,6 +6,9 @@ import { ROLE_INFO, type Role } from "@/lib/forms";
 import { committees } from "@/lib/data";
 import { money, payment } from "@/lib/settings";
 import { revealCode } from "@/lib/codes";
+import { myRoles } from "@/lib/session";
+import { canMoney } from "@/lib/access";
+import { getEbSession } from "@/lib/session";
 import { allocate, markPaid } from "@/app/eb/actions";
 
 type Row = {
@@ -13,7 +16,13 @@ type Row = {
 };
 
 export default async function People() {
-  const [coms, pay] = await Promise.all([committees(), payment()]);
+  const [coms, pay, mine, me] = await Promise.all([
+    committees(), payment(), myRoles(), getEbSession(),
+  ]);
+  // Marking a payment is finance's, so the control is not drawn for anyone
+  // whose press would be refused by the action anyway. Everyone still sees
+  // where a payment stands; they just cannot change it.
+  const canPay = me ? canMoney(me.tier) : false;
 
   let rows: Row[] = [];
   const pays: Record<string, { status: string; amount_minor: number | null; receipt_name: string | null }> = {};
@@ -24,6 +33,7 @@ export default async function People() {
       .from("applications")
       .select("id, role, full_name, email, committee_id, decided_by")
       .eq("status", "accepted")
+      .in("role", mine)
       .order("role")
       .order("full_name")
       .limit(500);
@@ -86,7 +96,17 @@ export default async function People() {
                   <button className="btn btn-ghost">save</button>
                 </form>
 
-                {p && (
+                {p && !canPay && (
+                  <div className="flex flex-col gap-1">
+                    <span className="t-label text-[10px] text-white/45">
+                      payment · {money(p.amount_minor, pay.currency)}
+                      {p.receipt_name ? " · receipt in" : ""}
+                    </span>
+                    <span className="t-system t-keepcase text-sm text-white/70">{p.status}</span>
+                  </div>
+                )}
+
+                {p && canPay && (
                   <form action={markPaid} className="flex items-end gap-2">
                     <input type="hidden" name="id" value={r.id} />
                     <label className="flex flex-col gap-1">

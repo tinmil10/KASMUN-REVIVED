@@ -3,6 +3,7 @@ import { CutHeadline } from "@/components/brand/CutHeadline";
 import { ROLE_INFO, ROLES } from "@/lib/forms";
 import { insights } from "@/lib/insights";
 import { money, payment } from "@/lib/settings";
+import { myRoles } from "@/lib/session";
 
 export const instant = false;
 
@@ -12,7 +13,8 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 export default async function Insights() {
-  const [data, pay] = await Promise.all([insights(), payment()]);
+  const mine = await myRoles();
+  const [data, pay] = await Promise.all([insights(mine), payment()]);
 
   if (!data) {
     return (
@@ -27,7 +29,9 @@ export default async function Insights() {
   }
 
   const peak = Math.max(...data.daily.map((d) => d.n), 1);
-  const topRole = Math.max(...ROLES.map((r) => data.byRole[r]), 1);
+  // The tallest bar is the tallest of the bars actually drawn, so a
+  // department's own chart is scaled to itself and not to a role it cannot see.
+  const topRole = Math.max(...ROLES.filter((r) => mine.includes(r)).map((r) => data.byRole[r]), 1);
 
   return (
     <>
@@ -82,7 +86,7 @@ export default async function Insights() {
         {/* ------------------------------------------------- by role -- */}
         <Panel title="by role">
           <ul className="flex flex-col gap-3">
-            {ROLES.map((r) => (
+            {ROLES.filter((r) => mine.includes(r)).map((r) => (
               <li key={r} className="grid items-center gap-3 sm:grid-cols-[130px_1fr_40px]">
                 <span className="t-system text-sm">{ROLE_INFO[r].label}</span>
                 <span className="meter" aria-hidden="true">

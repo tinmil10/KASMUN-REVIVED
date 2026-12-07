@@ -1,6 +1,7 @@
 import "server-only";
 import { createSign } from "node:crypto";
 import { exportSheets, sheetValues } from "@/lib/exports";
+import type { Role } from "@/lib/forms";
 
 /* Pushing the applications into a Google Sheet.
  *
@@ -85,13 +86,17 @@ async function call(token: string, path: string, init?: RequestInit) {
 
 export type PushResult = { tabs: { title: string; rows: number }[]; url: string };
 
-/** Replaces one tab per role with the applications as they stand right now. */
-export async function pushToSheet(): Promise<PushResult> {
+/** Replaces one tab per role with the applications as they stand right now.
+    Only the roles passed in: a department pressing this writes its own tab and
+    leaves the others as they were, rather than publishing the whole board's
+    applicants into a sheet on its behalf. */
+export async function pushToSheet(roles: readonly Role[]): Promise<PushResult> {
   const cfg = sheetsConfig();
   if (!cfg.ready) throw new Error("google sheets is not connected yet");
+  if (!roles.length) throw new Error("there is nothing you can export");
 
   const token = await accessToken(cfg.email, cfg.key);
-  const sheets = await exportSheets();
+  const sheets = await exportSheets(roles);
 
   const meta = (await call(token, cfg.sheetId)) as {
     sheets?: { properties?: { title?: string; sheetId?: number } }[];

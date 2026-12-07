@@ -1,7 +1,9 @@
 import type { Role } from "@/lib/forms";
 
 export type AppStatus = "submitted" | "under_review" | "accepted" | "rejected" | "waitlisted" | "withdrawn";
-export type EbTier = "secretariat" | "super";
+// The tiers themselves live in access.ts, next to what each one may do.
+import type { EbTier } from "@/lib/access";
+export type { EbTier };
 export type PayStatus = "due" | "submitted" | "paid" | "waived" | "refunded";
 
 /** Whether a role's form is taking applications right now. */

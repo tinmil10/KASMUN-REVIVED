@@ -6,15 +6,16 @@ import { hasDb } from "@/lib/env.server";
 import { getEbSession } from "@/lib/session";
 import { setMemberActive } from "@/app/eb/actions";
 import { AddMember, ResetPassword } from "@/components/eb/RosterForms";
+import { TIER_INFO, asTier, canSite, type EbTier } from "@/lib/access";
 
 type Member = {
   id: string; name: string; email: string; department: string | null;
-  tier: "secretariat" | "super"; active: boolean; password_hash: string; last_login_at: string | null;
+  tier: EbTier; active: boolean; password_hash: string; last_login_at: string | null;
 };
 
 export default async function Roster() {
   const me = await getEbSession();
-  if (me?.tier !== "super") redirect("/eb/queue");
+  if (!me || !canSite(me.tier)) redirect("/eb/queue");
 
   let members: Member[] = [];
   if (hasDb()) {
@@ -46,11 +47,13 @@ export default async function Roster() {
             <div className="flex flex-col gap-1">
               <span className="t-system t-keepcase flex flex-wrap items-center gap-3">
                 {m.name}
-                {m.tier === "super" && <Tag tone="gold">super</Tag>}
+                <Tag tone={m.tier === "super" ? "gold" : "pink"}>{TIER_INFO[asTier(m.tier)].label}</Tag>
                 {!m.password_hash && <Tag tone="pink">no password yet</Tag>}
                 {!m.active && <span className="t-label text-[10px] text-white/40">disabled</span>}
               </span>
               <span className="t-system t-keepcase text-xs text-white/45">
+                {TIER_INFO[asTier(m.tier)].blurb}
+                {" · "}
                 {m.email}
                 {m.department ? ` · ${m.department}` : ""}
                 {m.last_login_at ? ` · last in ${new Date(m.last_login_at).toLocaleDateString()}` : " · never signed in"}

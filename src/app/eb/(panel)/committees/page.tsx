@@ -1,8 +1,15 @@
+import { redirect } from "next/navigation";
 import { CutHeadline } from "@/components/brand/CutHeadline";
 import { committees } from "@/lib/data";
+import { getEbSession } from "@/lib/session";
+import { canConference } from "@/lib/access";
 import { saveCommittees } from "@/app/eb/actions";
 
 export default async function Committees() {
+  // The committee list is the conference's, not a department's.
+  const me = await getEbSession();
+  if (!me || !canConference(me.tier)) redirect("/eb/queue");
+
   const coms = await committees();
   const text = coms.map((c) => (c.blurb ? `${c.name} — ${c.blurb}` : c.name)).join("\n");
 

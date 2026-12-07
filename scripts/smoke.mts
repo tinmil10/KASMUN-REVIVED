@@ -110,6 +110,40 @@ console.log("\nthe export");
   ok("tsv has no stray tabs or newlines inside a cell", !toTsv(sheet).split("\n").some((l) => l.split("\t").length !== 2));
 }
 
+console.log("\nwho sees what");
+{
+  const { EB_TIERS, TIER_INFO, rolesFor, canSeeRole, canMoney, canConference, canSite, asTier } =
+    await import("../src/lib/access");
+
+  ok("every tier is described", EB_TIERS.every((t) => Boolean(TIER_INFO[t]?.label)));
+
+  ok("administration takes delegates and chairs",
+    rolesFor("administration").join(",") === "delegate,chair", rolesFor("administration").join(","));
+  for (const [tier, role] of [["admin", "admin"], ["volunteers", "volunteer"], ["media", "media"], ["finance", "booth"]] as const) {
+    ok(`${tier} sees only ${role}`, rolesFor(tier).join(",") === role, rolesFor(tier).join(","));
+  }
+  ok("secretariat and super see every role",
+    rolesFor("secretariat").length === ROLES.length && rolesFor("super").length === ROLES.length);
+
+  // The whole point: a department must not reach another department's people.
+  ok("media cannot see a delegate", !canSeeRole("media", "delegate"));
+  ok("administration cannot see a booth", !canSeeRole("administration", "booth"));
+  ok("finance cannot see a delegate", !canSeeRole("finance", "delegate"));
+  ok("admins cannot see volunteers", !canSeeRole("admin", "volunteer"));
+
+  ok("money is finance's, not every department's",
+    canMoney("finance") && canMoney("secretariat") && canMoney("super")
+      && !canMoney("administration") && !canMoney("media") && !canMoney("volunteers") && !canMoney("admin"));
+  ok("the conference is secretariat's and above",
+    canConference("secretariat") && canConference("super") && !canConference("finance"));
+  ok("only super-admin holds the site", canSite("super") && !canSite("secretariat"));
+
+  // Failing closed: anything unrecognised gets the narrowest tier, not the widest.
+  ok("an unknown tier is not super", !canSite(asTier("wizard")) && !canMoney(asTier("wizard")));
+  ok("a missing tier is not super", !canSite(asTier(null)));
+  ok("a real tier survives the check", asTier("finance") === "finance");
+}
+
 console.log("\nwhat a role costs");
 {
   const { priceLabel, isFree, money } = await import("../src/lib/settings");

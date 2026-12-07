@@ -3,6 +3,7 @@ import { CutHeadline } from "@/components/brand/CutHeadline";
 import { db } from "@/lib/supabase/server";
 import { hasDb } from "@/lib/env.server";
 import { ROLES, type Role } from "@/lib/forms";
+import { myRoles } from "@/lib/session";
 import { sheetsConfig, sheetUrl } from "@/lib/sheets";
 import { PushToSheet, RoleExport } from "@/components/eb/ExportTools";
 
@@ -14,13 +15,15 @@ export default async function Export() {
      the variables, and the counts change all day. */
   await connection();
   const cfg = sheetsConfig();
+  const mine = await myRoles();
+  const visible = ROLES.filter((r) => mine.includes(r));
 
-  let counts = ROLES.map((role) => ({ role, count: 0 }));
-  if (hasDb()) {
-    const { data } = await db().from("applications").select("role");
+  let counts = visible.map((role) => ({ role, count: 0 }));
+  if (hasDb() && visible.length) {
+    const { data } = await db().from("applications").select("role").in("role", visible);
     const tally = new Map<string, number>();
     for (const r of data ?? []) tally.set(r.role as string, (tally.get(r.role as string) ?? 0) + 1);
-    counts = ROLES.map((role) => ({ role: role as Role, count: tally.get(role) ?? 0 }));
+    counts = visible.map((role) => ({ role: role as Role, count: tally.get(role) ?? 0 }));
   }
   const total = counts.reduce((n, c) => n + c.count, 0);
 
@@ -34,8 +37,11 @@ export default async function Export() {
       </div>
 
       <p className="t-system mt-6 max-w-2xl text-sm text-white/70">
-        one tab per role, the questions as columns, in the order the form asked them. the sheet is replaced
-        each time, so pressing it twice does not give you everybody twice.
+        {visible.length === ROLES.length
+          ? "one tab per role, the questions as columns, in the order the form asked them."
+          : "your department's applications only, one tab per role, the questions as columns."}{" "}
+        the tabs you write are replaced each time, so pressing it twice does not give you everybody twice,
+        and tabs belonging to other departments are left alone.
       </p>
 
       <section className="panel mt-8 p-5 sm:p-6">

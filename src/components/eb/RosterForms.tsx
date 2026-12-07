@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { addMember, resetMemberPassword } from "@/app/eb/actions";
+import { EB_TIERS, TIER_INFO } from "@/lib/access";
 
 type Result = { error?: string; ok?: boolean; note?: string };
 
@@ -34,9 +35,12 @@ export function AddMember() {
         </label>
         <label className="flex flex-col gap-1">
           <span className="t-label text-[10px] text-white/45">access</span>
-          <select name="tier" defaultValue="secretariat" className="field t-keepcase">
-            <option value="secretariat">secretariat</option>
-            <option value="super">super-admin</option>
+          <select name="tier" defaultValue="administration" className="field t-keepcase">
+            {EB_TIERS.map((tier) => (
+              <option key={tier} value={tier}>
+                {TIER_INFO[tier].label} — {TIER_INFO[tier].blurb}
+              </option>
+            ))}
           </select>
         </label>
         <label className="flex flex-col gap-1">

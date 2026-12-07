@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getEbSession } from "@/lib/session";
+import { rolesFor } from "@/lib/access";
 import { exportSheets, toCsv, toTsv } from "@/lib/exports";
 import { log } from "@/lib/audit";
 import { ROLES, type Role } from "@/lib/forms";
@@ -17,12 +18,18 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const raw = url.searchParams.get("role");
-  // One file is one role, because the six forms do not share their columns.
-  // Everything at once is what the sheet button is for.
-  const role: Role = raw && ROLES.includes(raw as Role) ? (raw as Role) : "delegate";
+  /* One file is one role, because the six forms do not share their columns.
+     Which roles are on offer is the member's department, so a url typed by
+     hand cannot pull down another department's applicants. */
+  const mine = rolesFor(me.tier);
+  const asked = raw && ROLES.includes(raw as Role) ? (raw as Role) : mine[0];
+  if (!asked || !mine.includes(asked)) {
+    return NextResponse.json({ error: "not allowed" }, { status: 403 });
+  }
+  const role: Role = asked;
   const tsv = url.searchParams.get("format") === "tsv";
 
-  const [sheet] = await exportSheets(role);
+  const [sheet] = await exportSheets([role]);
   if (!sheet) return NextResponse.json({ error: "nothing to export" }, { status: 404 });
 
   await log(me.email, "applications.exported", {

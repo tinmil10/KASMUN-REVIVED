@@ -5,7 +5,11 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/supabase/server";
 import { ConfigError } from "@/lib/env.server";
 import { hashSecret, verifySecret } from "@/lib/crypto";
-import { clearEbSession, getEbSession, requireEb, requireSuper, setEbSession } from "@/lib/session";
+import {
+  clearEbSession, getEbSession, requireConference, requireEb, requireMoney,
+  requireSuper, setEbSession,
+} from "@/lib/session";
+import { asTier, canSeeRole } from "@/lib/access";
 import { issueCode, revokeCode } from "@/lib/codes";
 import { openPayment } from "@/lib/payments";
 import { bumpCommittees } from "@/lib/data";
@@ -171,6 +175,10 @@ export async function decide(form: FormData): Promise<void> {
 
   const { data: app } = await db().from("applications").select("id, role, status").eq("id", id).maybeSingle();
   if (!app) return;
+  // The role is read off the application rather than taken from the form: a
+  // department must not be able to decide on another department's applicant
+  // by posting an id it was never shown.
+  if (!canSeeRole(me.tier, app.role as Role)) throw new Response("not allowed", { status: 403 });
 
   await db().from("applications").update({
     status,
@@ -198,6 +206,11 @@ export async function allocate(form: FormData): Promise<void> {
   const me = await requireEb();
   const id = str(form, "id");
   const committeeId = str(form, "committeeId");
+
+  const { data: app } = await db().from("applications").select("role").eq("id", id).maybeSingle();
+  if (!app) return;
+  if (!canSeeRole(me.tier, app.role as Role)) throw new Response("not allowed", { status: 403 });
+
   await db().from("applications").update({ committee_id: committeeId || null }).eq("id", id);
   await log(me.email, "application.allocated", {
     subjectType: "application", subjectId: id, detail: { committeeId: committeeId || null },
@@ -206,8 +219,10 @@ export async function allocate(form: FormData): Promise<void> {
   revalidatePath("/eb/queue");
 }
 
+/* Money is finance's, not each department's. A department head accepting
+   somebody does not get to decide that person has paid. */
 export async function markPaid(form: FormData): Promise<void> {
-  const me = await requireEb();
+  const me = await requireMoney();
   const id = str(form, "id");
   const status = str(form, "status");
   if (!["due", "submitted", "paid", "waived", "refunded"].includes(status)) return;
@@ -227,7 +242,7 @@ export async function markPaid(form: FormData): Promise<void> {
    the source of truth. */
 
 export async function saveCommittees(form: FormData): Promise<void> {
-  const me = await requireEb();
+  const me = await requireConference();
   const text = String(form.get("committees") ?? "");
 
   const rows = text
@@ -263,7 +278,7 @@ export async function saveCommittees(form: FormData): Promise<void> {
 /* ------------------------------------------------------------- settings -- */
 
 export async function saveConference(form: FormData): Promise<void> {
-  const me = await requireEb();
+  const me = await requireConference();
   await putSettings("conference", {
     name: str(form, "name") || "KASMUN REVIVED",
     short: str(form, "short") || "KASMUN",
@@ -281,7 +296,7 @@ export async function saveConference(form: FormData): Promise<void> {
 }
 
 export async function saveWindows(form: FormData): Promise<void> {
-  const me = await requireEb();
+  const me = await requireConference();
   const value: Record<string, unknown> = {};
   for (const r of ROLES) {
     value[r] = {
@@ -302,7 +317,7 @@ function toMinor(v: string): number {
 }
 
 export async function savePayment(form: FormData): Promise<void> {
-  const me = await requireSuper();
+  const me = await requireMoney();
   const current = await payment();
 
   const fees: Record<string, number> = {};
@@ -398,7 +413,9 @@ export async function addMember(_: Result, form: FormData): Promise<Result> {
       name,
       email,
       department: str(form, "department") || null,
-      tier: str(form, "tier") === "super" ? "super" : "secretariat",
+      // asTier() falls back to the narrowest tier, so a posted value that is
+      // not one of ours cannot quietly become a super-admin.
+      tier: asTier(str(form, "tier")),
       password_hash: hashSecret(password),
       must_change: true,
       active: true,
@@ -457,7 +474,8 @@ export async function pushApplications(_: Result, __: FormData): Promise<Result>
   const me = await requireEb();
   try {
     const { pushToSheet } = await import("@/lib/sheets");
-    const out = await pushToSheet();
+    const { rolesFor } = await import("@/lib/access");
+    const out = await pushToSheet(rolesFor(me.tier));
     const total = out.tabs.reduce((n, t) => n + t.rows, 0);
 
     await log(me.email, "applications.pushed_to_sheet", {

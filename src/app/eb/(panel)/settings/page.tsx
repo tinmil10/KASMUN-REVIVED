@@ -3,6 +3,7 @@ import { Tag } from "@/components/brand/Tag";
 import { ROLES, ROLE_INFO } from "@/lib/forms";
 import { ai, conference, payment, windows } from "@/lib/settings";
 import { getEbSession } from "@/lib/session";
+import { canConference, canMoney, canSite } from "@/lib/access";
 import { saveAi, saveConference, savePayment, saveWindows } from "@/app/eb/actions";
 
 const major = (minor: number) => (minor ? String(minor / 100) : "");
@@ -11,7 +12,12 @@ export default async function Settings() {
   const [me, conf, win, pay, cfg] = await Promise.all([
     getEbSession(), conference(), windows(), payment(), ai(),
   ]);
-  const isSuper = me?.tier === "super";
+  /* Three separate questions, not one. Finance edits the fees without being
+     able to touch the conference; secretariat edits the conference without
+     being able to change what the model does. */
+  const isSuper = me ? canSite(me.tier) : false;
+  const canEditMoney = me ? canMoney(me.tier) : false;
+  const canEditConference = me ? canConference(me.tier) : false;
   const delegateAccount = pay.accounts?.delegate ?? { bank: "", holder: "", account: "", iban: "", swift: "" };
 
   return (
@@ -20,6 +26,9 @@ export default async function Settings() {
 
       {/* ---------------------------------------------------- conference -- */}
       <Section title="the conference">
+        {!canEditConference ? (
+          <p className="t-system text-sm text-white/55">secretariat and super-admins only.</p>
+        ) : (
         <form action={saveConference} className="grid gap-4 sm:grid-cols-2">
           <Field name="name" label="name" defaultValue={conf.name} />
           <Field name="short" label="short name (rides in the cut)" defaultValue={conf.short} />
@@ -34,10 +43,14 @@ export default async function Settings() {
             <button className="btn btn-gold">save</button>
           </div>
         </form>
+        )}
       </Section>
 
       {/* ------------------------------------------------------- windows -- */}
       <Section title="application windows">
+        {!canEditConference ? (
+          <p className="t-system text-sm text-white/55">secretariat and super-admins only.</p>
+        ) : (
         <form action={saveWindows} className="flex flex-col gap-4">
           {ROLES.map((r) => (
             <div key={r} className="grid items-end gap-3 border-b border-lilac/10 pb-4 sm:grid-cols-[150px_auto_1fr_1fr]">
@@ -56,12 +69,13 @@ export default async function Settings() {
           </p>
           <button className="btn btn-gold self-start">save windows</button>
         </form>
+        )}
       </Section>
 
       {/* ------------------------------------------------------- payment -- */}
       <Section title="payment and bank details">
-        {!isSuper ? (
-          <p className="t-system text-sm text-white/55">super-admins only.</p>
+        {!canEditMoney ? (
+          <p className="t-system text-sm text-white/55">finance, secretariat and super-admins only.</p>
         ) : (
           <form action={savePayment} className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center gap-3">

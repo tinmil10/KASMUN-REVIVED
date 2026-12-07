@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { canSite } from "@/lib/access";
 import { CutHeadline } from "@/components/brand/CutHeadline";
 import { db } from "@/lib/supabase/server";
 import { hasDb } from "@/lib/env.server";
@@ -11,7 +12,7 @@ type Entry = {
 
 export default async function Log() {
   const me = await getEbSession();
-  if (me?.tier !== "super") redirect("/eb/queue");
+  if (!me || !canSite(me.tier)) redirect("/eb/queue");
 
   let rows: Entry[] = [];
   if (hasDb()) {

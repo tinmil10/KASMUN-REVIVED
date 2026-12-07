@@ -34,11 +34,14 @@ type Row = {
 
 const CORE = ["submitted", "status", "decided by", "decided at", "checker", "payment"];
 
-/** Every role's table, in the order the roles are listed on the site. */
-export async function exportSheets(only?: Role): Promise<Sheet[]> {
+/** A table per role, in the order the roles are listed on the site.
+    `only` is the caller's allowed roles — never a default of "all", so a
+    forgotten argument exports nothing rather than everything. */
+export async function exportSheets(only: readonly Role[]): Promise<Sheet[]> {
   if (!hasDb()) return [];
 
-  const roles = only ? [only] : [...ROLES];
+  const roles = ROLES.filter((r) => only.includes(r));
+  if (!roles.length) return [];
 
   const [apps, pays, coms] = await Promise.all([
     db()
