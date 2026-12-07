@@ -8,7 +8,10 @@
  *    rather than a form that asks a volunteer to describe an admin's duties.
  *  - The booth form's opening blurb no longer claims to be the first free
  *    summit for delegates in KSA. That was the other conference's claim to
- *    make; it is left to the board to write its own.
+ *    make; it is left to the board to write its own. It no longer says the
+ *    space is free either: the booth carries a fee now, and the amount lives
+ *    in settings so it is stated once, by the fee panel, rather than written
+ *    into two languages of blurb that go stale the next time it changes.
  *
  * Only the booth form is bilingual (qAr / secAr / noteAr), which is where the
  * Arabic is actually needed — the applicants are local businesses.
@@ -252,8 +255,8 @@ const booth: FormItem[] = [
   {
     sec: "Event overview & instructions",
     secAr: "نبذة عن الفعالية والتعليمات",
-    note: "We invite local F&B brands, restaurants, cafés, food businesses and student-led culinary projects to bring their own booth to KASMUN REVIVED. Renting the space is FREE. Please fill out this form to apply. Submitting does not guarantee a spot until your registration is confirmed by our team.",
-    noteAr: "ندعو العلامات التجارية المحلية في قطاع المطاعم والمشروبات، والمقاهي، والمشاريع الغذائية، والمشاريع التي يقودها الطلاب لإحضار كشكهم الخاص إلى KASMUN REVIVED. تأجير المساحة مجاني بالكامل. يرجى تعبئة النموذج للتقدم. لا يضمن الإرسال الحصول على مكان حتى يتم تأكيد التسجيل من قِبل فريقنا.",
+    note: "We invite local F&B brands, restaurants, cafés, food businesses and student-led culinary projects to bring their own booth to KASMUN REVIVED. Please fill out this form to apply. Submitting does not guarantee a spot until your registration is confirmed by our team.",
+    noteAr: "ندعو العلامات التجارية المحلية في قطاع المطاعم والمشروبات، والمقاهي، والمشاريع الغذائية، والمشاريع التي يقودها الطلاب لإحضار كشكهم الخاص إلى KASMUN REVIVED. يرجى تعبئة النموذج للتقدم. لا يضمن الإرسال الحصول على مكان حتى يتم تأكيد التسجيل من قِبل فريقنا.",
   },
 
   { sec: "Brand / project & representative information", secAr: "معلومات العلامة التجارية / المشروع وممثلها" },
