@@ -17,7 +17,7 @@ function stub(content: string, status = 200) {
     { status, headers: { "content-type": "application/json" } },
   )) as typeof fetch;
 }
-const ANSWERS = { motivation: "I want to learn to argue well.", exp: "" };
+const ANSWERS = { why: "I want to learn to argue well.", exp: "" };
 
 const run = () => judgeApplication("delegate", ANSWERS, S);
 

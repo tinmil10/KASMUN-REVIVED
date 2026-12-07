@@ -45,20 +45,31 @@ export async function loadPortal(applicationId: string): Promise<PortalView | nu
 
   const role = app.role as Role;
 
-  const [{ data: com }, { data: pay }, settings] = await Promise.all([
+  const [{ data: com }, { data: pay }, settings, { data: allComs }] = await Promise.all([
     app.committee_id
       ? db().from("committees").select("name, blurb").eq("id", app.committee_id).maybeSingle()
       : Promise.resolve({ data: null }),
     db().from("payments").select("*").eq("application_id", applicationId).maybeSingle(),
     payment(),
+    // Every committee, active or not: a preference for one the board has since
+    // switched off should still read back as its name, not as a slug.
+    db().from("committees").select("slug, name"),
   ]);
 
-  // Their own answers, read back in the form's order and without the files.
+  /* Their own answers, read back in the form's order and without the files.
+     The agreement tick is left out: "I agree to all the {link}… — yes" is not
+     something a person wants read back to them, and the committees they picked
+     are shown by name rather than by the slug that was stored. */
   const stored = (app.answers ?? {}) as Record<string, string | string[]>;
+  const bySlug = new Map((allComs ?? []).map((c) => [c.slug as string, c.name as string]));
   const answers = questionsOf(role)
-    .filter((q) => q.type !== "file")
+    .filter((q) => q.type !== "file" && q.type !== "checkbox")
     .map((q) => {
       const v = stored[q.id];
+      if (q.type === "committees") {
+        const picked = (Array.isArray(v) ? v : []).map((s) => bySlug.get(s) ?? s);
+        return { q: q.q, a: picked.join(", ") };
+      }
       return { q: q.q, a: Array.isArray(v) ? v.join(", ") : String(v ?? "") };
     })
     .filter((x) => x.a.trim().length > 0);

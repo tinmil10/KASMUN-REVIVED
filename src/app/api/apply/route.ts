@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/supabase/server";
-import { ROLES, questionsOf, type Role } from "@/lib/forms";
+import { MAX_COMMITTEE_PICKS, ROLES, questionsOf, type Role } from "@/lib/forms";
 import { ai, capacity, isAcceptingApplications, windows } from "@/lib/settings";
 import { judgeApplication } from "@/lib/ai";
 import { issueCode } from "@/lib/codes";
@@ -76,7 +76,30 @@ async function handle(req: Request) {
     return NextResponse.json({ error: "a name and a valid email are required" }, { status: 400 });
   }
 
-  const prefs = Array.isArray(answers.compref) ? (answers.compref as string[]) : [];
+  /* The agreement is a condition of applying, not a field the form happens to
+     show, so it is checked here as well as in the browser. A request that
+     skips it is refused rather than stored with a missing tick. */
+  for (const q of questionsOf(role)) {
+    if (q.type === "checkbox" && q.req && answers[q.id] !== "yes") {
+      return NextResponse.json(
+        { error: "you have to agree to the terms and conditions to apply" },
+        { status: 400 },
+      );
+    }
+  }
+
+  /* Committee preferences: only slugs that are actually on offer, and never
+     more than the form allows. The picker enforces the same limit, so this is
+     here for a request that did not come from it. */
+  const prefQ = questionsOf(role).find((q) => q.type === "committees");
+  let prefs: string[] = [];
+  if (prefQ) {
+    const asked = Array.isArray(answers[prefQ.id]) ? (answers[prefQ.id] as string[]) : [];
+    const { data: live } = await db().from("committees").select("slug").eq("active", true);
+    const allowed = new Set((live ?? []).map((c) => c.slug as string));
+    prefs = [...new Set(asked)].filter((s) => allowed.has(s)).slice(0, prefQ.max ?? MAX_COMMITTEE_PICKS);
+    answers[prefQ.id] = prefs;
+  }
 
   // Re-applying while the window is open updates the same row rather than
   // creating a second one. A decision that has already been made is not

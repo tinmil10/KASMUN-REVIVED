@@ -1,12 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ACCEPT_MIME, MAX_FILES_PER_QUESTION, MAX_FILE_BYTES,
+  ACCEPT_MIME, MAX_COMMITTEE_PICKS, MAX_FILES_PER_QUESTION, MAX_FILE_BYTES,
   isQuestion, isSection, type FormItem, type Question, type Role,
 } from "@/lib/forms";
+import { PixelIcon } from "@/components/brand/PixelIcon";
 import type { Committee } from "@/lib/types";
+
+/* The committees kept the icons they carried on the old ballot, so a delegate
+   who voted recognises the same tiles on the form. A committee the board adds
+   later simply gets the generic one. */
+const COMMITTEE_ICONS: Record<string, string> = {
+  who: "medic", ieic: "chip", es: "leaf", cj: "scales", imf: "coin", ra: "book",
+  unsc: "shield", isf: "flag", unodc: "power", ara: "chat", ga: "mic",
+  fac: "crown", unf: "building", syec: "committees", erc: "flame", cc: "podium",
+};
 
 type Uploaded = { qid: string; path: string; name: string; type: string; size: number };
 type Answers = Record<string, string | string[]>;
@@ -123,7 +134,11 @@ export function ApplyForm({
         if (!filesFor(q.id).length) next[q.id] = "this one is required";
       } else if (q.type === "committees") {
         const v = answers[q.id];
-        if (!Array.isArray(v) || v.length === 0) next[q.id] = "pick at least one";
+        // Only required where there is something to pick. An empty committee
+        // list is the board's problem, not a wall in front of an applicant.
+        if (committees.length && (!Array.isArray(v) || v.length === 0)) next[q.id] = "pick at least one";
+      } else if (q.type === "checkbox") {
+        if (answers[q.id] !== "yes") next[q.id] = "you have to agree to send the form";
       } else {
         const v = answers[q.id];
         if (typeof v !== "string" || !v.trim()) next[q.id] = "this one is required";
@@ -198,11 +213,13 @@ export function ApplyForm({
 
         return (
           <div key={q.id} id={`q-${q.id}`} className="flex flex-col gap-2">
-            <label htmlFor={inputId} className="t-system text-sm text-white">
-              {q.q}
-              {q.req && <span className="ml-1 text-pink" aria-hidden="true">*</span>}
-              {!q.req && <span className="ml-2 text-xs text-white/40">optional</span>}
-            </label>
+            {q.type !== "checkbox" && (
+              <label htmlFor={inputId} className="t-system text-sm leading-relaxed text-white">
+                {q.q}
+                {q.req && <span className="ml-1 text-pink" aria-hidden="true">*</span>}
+                {!q.req && <span className="ml-2 text-xs text-white/40">optional</span>}
+              </label>
+            )}
             {bilingual && q.qAr && (
               <p className="t-system text-sm text-lilac" dir="rtl">{q.qAr}</p>
             )}
@@ -253,9 +270,32 @@ export function ApplyForm({
               <CommitteePicker
                 id={inputId}
                 committees={committees}
+                max={q.max ?? MAX_COMMITTEE_PICKS}
                 value={Array.isArray(answers[q.id]) ? (answers[q.id] as string[]) : []}
                 onChange={(v) => set(q.id, v)}
               />
+            )}
+
+            {/* Not a <label> around the whole sentence: the sentence contains a
+                link, and a link inside a label toggles the box on the way to
+                the page you were trying to read. The box is its own target and
+                the sentence is attached to it by aria instead. */}
+            {q.type === "checkbox" && (
+              <div className="flex items-start gap-3">
+                <input
+                  id={inputId}
+                  type="checkbox"
+                  checked={answers[q.id] === "yes"}
+                  onChange={(e) => set(q.id, e.target.checked ? "yes" : "")}
+                  aria-invalid={Boolean(err)}
+                  aria-label={q.q.replace("{link}", q.link?.text ?? "terms and conditions")}
+                  aria-describedby={err ? `e-${q.id} t-${q.id}` : `t-${q.id}`}
+                  className="tickbox"
+                />
+                <p id={`t-${q.id}`} className="t-system t-keepcase text-sm leading-relaxed text-white/80">
+                  {renderWithLink(q)}
+                </p>
+              </div>
             )}
 
             {q.type === "file" && (
@@ -280,12 +320,12 @@ export function ApplyForm({
         <p className="panel t-system border-pink/60 p-4 text-sm text-pink" role="alert">{fatal}</p>
       )}
 
-      <div className="sticky bottom-0 -mx-6 mt-4 border-t border-lilac/20 bg-reboot/95 px-6 py-4 backdrop-blur sm:-mx-10 sm:px-10">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
-          <p className="t-system text-xs text-white/45">
+      <div className="sticky bottom-0 -mx-5 mt-4 border-t border-lilac/20 bg-reboot/95 px-5 py-4 backdrop-blur [padding-bottom:calc(1rem+env(safe-area-inset-bottom))] sm:-mx-10 sm:px-10">
+        <div className="mx-auto flex max-w-3xl flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <p className="t-system text-center text-xs text-white/45 sm:text-left">
             saved on this device as you type
           </p>
-          <button type="submit" className="btn btn-gold" disabled={submitting}>
+          <button type="submit" className="btn btn-gold w-full justify-center sm:w-auto" disabled={submitting}>
             {submitting ? "sending…" : "send application"}
           </button>
         </div>
@@ -294,12 +334,38 @@ export function ApplyForm({
   );
 }
 
+/* The label can carry one link — the code of conduct — written as {link} in
+   the question so the wording and the destination stay in forms.ts together. */
+function renderWithLink(q: Question) {
+  if (!q.link || !q.q.includes("{link}")) return q.q;
+  const [before, after] = q.q.split("{link}");
+  return (
+    <>
+      {before}
+      <Link
+        href={q.link.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-gold underline decoration-gold/50 underline-offset-2"
+      >
+        {q.link.text}
+      </Link>
+      {after}
+    </>
+  );
+}
+
+/* Picking committees happens here now rather than on a ballot of its own, so
+   this is the one place a delegate says what they want to sit on. Tiles, not a
+   multi-select: it is filled in on a phone, and sixteen options in a native
+   list box is unusable with a thumb. */
 function CommitteePicker({
-  id, committees, value, onChange,
+  id, committees, value, max, onChange,
 }: {
   id: string;
   committees: Committee[];
   value: string[];
+  max: number;
   onChange: (v: string[]) => void;
 }) {
   if (!committees.length) {
@@ -310,28 +376,71 @@ function CommitteePicker({
       </p>
     );
   }
+
+  const full = value.length >= max;
+
   function toggle(slug: string) {
-    onChange(value.includes(slug) ? value.filter((s) => s !== slug) : [...value, slug]);
+    if (value.includes(slug)) {
+      onChange(value.filter((s) => s !== slug));
+      return;
+    }
+    // Silently dropping a tap at the limit reads as a broken button, so the
+    // tile is disabled and the counter says why before anyone taps it.
+    if (full) return;
+    onChange([...value, slug]);
   }
+
   return (
-    <div id={id} tabIndex={-1} className="flex flex-wrap gap-2">
-      {committees.map((c) => {
-        const on = value.includes(c.slug);
-        return (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => toggle(c.slug)}
-            aria-pressed={on}
-            title={c.blurb || undefined}
-            className={`t-label rounded-full border px-4 py-2 text-[11px] transition-colors ${
-              on ? "border-gold bg-gold text-midnight" : "border-lilac/45 text-white hover:bg-white/8"
-            }`}
-          >
-            {c.name}
+    <div id={id} tabIndex={-1} className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="t-label text-[11px] text-gold">
+          {value.length} of {max} picked
+        </p>
+        {value.length > 0 && (
+          <button type="button" onClick={() => onChange([])} className="t-label text-[10px] text-white/45 underline">
+            clear
           </button>
-        );
-      })}
+        )}
+      </div>
+
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+        {committees.map((c) => {
+          const on = value.includes(c.slug);
+          const blocked = !on && full;
+          return (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => toggle(c.slug)}
+                aria-pressed={on}
+                disabled={blocked}
+                title={c.blurb || undefined}
+                className={`option option-tile ${on ? "is-on" : ""} ${blocked ? "is-blocked" : ""}`}
+              >
+                <span className="option-glow" aria-hidden="true" />
+                <span className="flex items-start justify-between gap-2">
+                  <PixelIcon name={COMMITTEE_ICONS[c.slug] ?? "committees"} size={22} className="shrink-0" />
+                  <span className="check check-sm" aria-hidden="true">{on ? "✓" : ""}</span>
+                </span>
+                <span className="t-display mt-2 block text-left leading-none" style={{ fontSize: "clamp(18px,5vw,24px)" }}>
+                  {c.name}
+                </span>
+                {c.blurb && (
+                  <span className="t-system t-keepcase mt-1 block text-left text-[11px] leading-snug text-white/55">
+                    {c.blurb}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      {full && (
+        <p className="t-system text-xs text-white/45">
+          that is {max} — unpick one to swap it for another.
+        </p>
+      )}
     </div>
   );
 }

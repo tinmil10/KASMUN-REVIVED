@@ -804,3 +804,70 @@ html[data-intro="seen"] .intro { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .intro { display: none; }
 }
+
+/* --- the delegate form's committee tiles ----------------------------------
+   The ballot's option card, shrunk to fit four across a desktop and two
+   across a phone. Sixteen of them sit inside a form, so the padding and the
+   tick come down with the tile rather than staying card-sized. */
+.option-tile {
+  min-height: 92px;
+  padding: 0.75rem;
+}
+@media (min-width: 640px) {
+  .option-tile { padding: 1rem; }
+}
+.check-sm {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+
+/* --- the agreement tick ---------------------------------------------------
+   A native checkbox at its default size is a 13px target on a phone. This is
+   the brand's gold on the same 8px radius as the fields, at a size a thumb
+   can actually hit. */
+.tickbox {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 7px;
+  border: 1.5px solid color-mix(in srgb, var(--color-lilac) 55%, transparent);
+  background: rgb(13 5 80 / 0.45);
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.tickbox:checked {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  /* Drawn rather than a glyph, so it does not depend on a font being loaded. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230D0550' stroke-width='3.5' stroke-linecap='square'%3E%3Cpath d='M5 13l4.5 4.5L19 7'/%3E%3C/svg%3E");
+  background-size: 76%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.tickbox:focus-visible {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-gold) 18%, transparent);
+}
+.tickbox[aria-invalid="true"] { border-color: var(--color-pink); }
+
+/* --- phones ---------------------------------------------------------------
+   Anything under 16px in a field makes iOS Safari zoom the page on focus, and
+   the zoom does not come back out. Every input on the site is one class, so
+   this is one line rather than a sweep. */
+.field {
+  font-size: 16px;
+}
+@media (max-width: 420px) {
+  /* 0.3em of tracking on a 13px label is about 190px of button for "send
+     application", which does not fit a 360px screen next to anything else. */
+  .btn {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+  }
+}

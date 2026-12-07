@@ -17,6 +17,9 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
   const cfg = await ai();
 
   let rows: Row[] = [];
+  /* Committee names by slug. The application stores the slug, and a queue that
+     reads "unsc, who, ieic" makes the board translate it in their head. */
+  let names = new Map<string, string>();
   if (hasDb()) {
     let q = db()
       .from("applications")
@@ -27,6 +30,9 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
     if (filter && ROLES.includes(filter as Role)) q = q.eq("role", filter);
     const { data } = await q;
     rows = (data ?? []) as Row[];
+
+    const { data: coms } = await db().from("committees").select("slug, name");
+    names = new Map((coms ?? []).map((c) => [c.slug as string, c.name as string]));
   }
 
   return (
@@ -87,10 +93,12 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
                   <h3 className="t-label text-[11px] text-lilac">answers</h3>
                   <dl className="mt-2 flex flex-col gap-3">
                     {questionsOf(r.role)
-                      .filter((q) => q.type !== "file")
+                      .filter((q) => q.type !== "file" && q.type !== "checkbox")
                       .map((q) => {
                         const v = r.answers?.[q.id];
-                        const a = Array.isArray(v) ? v.join(", ") : String(v ?? "");
+                        const a = q.type === "committees"
+                          ? (Array.isArray(v) ? v : []).map((s) => names.get(s) ?? s).join(", ")
+                          : Array.isArray(v) ? v.join(", ") : String(v ?? "");
                         if (!a.trim()) return null;
                         return (
                           <div key={q.id}>

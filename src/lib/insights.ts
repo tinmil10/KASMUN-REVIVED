@@ -33,7 +33,10 @@ export type Insights = {
     unpriced: number;
   };
   codes: { issued: number; used: number };
-  ballots: number;
+  /* What the committee question is actually saying. The public ballot is gone
+     — delegates pick committees on the form now — so this is where the board
+     reads demand, counted over every application that named a preference. */
+  committeeDemand: { name: string; n: number }[];
 };
 
 const EMPTY_ROLES = () => Object.fromEntries(ROLES.map((r) => [r, 0])) as Record<Role, number>;
@@ -42,11 +45,12 @@ const STATUSES: AppStatus[] = ["submitted", "under_review", "accepted", "rejecte
 export async function insights(): Promise<Insights | null> {
   if (!hasDb()) return null;
 
-  const [apps, pays, codes, ballots] = await Promise.all([
+  const [apps, pays, codes, prefs, coms] = await Promise.all([
     db().from("applications").select("role, status, school, ai_verdict, decided_by, decided_at, created_at"),
     db().from("payments").select("status, amount_minor, currency"),
     db().from("access_codes").select("used_at"),
-    db().from("ballots").select("id", { count: "exact", head: true }),
+    db().from("applications").select("committee_prefs"),
+    db().from("committees").select("slug, name"),
   ]);
 
   type Row = {
@@ -124,6 +128,25 @@ export async function insights(): Promise<Insights | null> {
       .slice(0, 8),
     money,
     codes: { issued: codeRows.length, used: codeRows.filter((c) => c.used_at).length },
-    ballots: ballots.count ?? 0,
+    committeeDemand: demand(prefs.data, coms.data),
   };
+}
+
+/** How many applications named each committee, most wanted first. */
+function demand(
+  rows: { committee_prefs: string[] | null }[] | null,
+  coms: { slug: string; name: string }[] | null,
+): { name: string; n: number }[] {
+  const names = new Map((coms ?? []).map((c) => [c.slug, c.name]));
+  const tally = new Map<string, number>();
+  for (const r of rows ?? []) {
+    // One application counts once per committee however many times it is
+    // listed, so a duplicated slug cannot inflate a committee's demand.
+    for (const slug of new Set(r.committee_prefs ?? [])) {
+      tally.set(slug, (tally.get(slug) ?? 0) + 1);
+    }
+  }
+  return [...tally.entries()]
+    .map(([slug, n]) => ({ name: names.get(slug) ?? slug, n }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
 }

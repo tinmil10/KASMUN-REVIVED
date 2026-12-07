@@ -77,7 +77,6 @@ export default async function Home() {
       <header className="relative z-10 flex flex-wrap items-center justify-between gap-6">
         <ResponsiveLogo priority />
         <nav className="flex flex-wrap items-center gap-3">
-          <Link href="/vote" className="btn btn-ghost">the vote</Link>
           <Link href="/portal" className="btn btn-ghost">my code</Link>
           <Link href="/eb" className="btn btn-ghost">executive board</Link>
         </nav>
@@ -103,7 +102,7 @@ export default async function Home() {
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/apply" className="btn btn-gold">apply now</Link>
-            <Link href="/vote" className="btn btn-ghost">vote on the committees</Link>
+            <Link href="/terms" className="btn btn-ghost">code of conduct</Link>
             {conf.edition && <Tag tone="pink">{conf.edition}</Tag>}
           </div>
         </div>

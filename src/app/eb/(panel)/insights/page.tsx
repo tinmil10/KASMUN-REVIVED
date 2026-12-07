@@ -163,11 +163,13 @@ export default async function Insights() {
             <Row term="used at least once" value={String(data.codes.used)} />
             <Row term="never signed in" value={String(data.codes.issued - data.codes.used)} />
           </dl>
-          {data.ballots > 0 && (
+          {data.committeeDemand.length > 0 && (
             <>
-              <h3 className="t-label mt-6 text-[11px] text-lilac">the ballot on this site</h3>
+              <h3 className="t-label mt-6 text-[11px] text-lilac">committees asked for</h3>
               <dl className="mt-3 flex flex-col gap-3">
-                <Row term="ballots cast" value={String(data.ballots)} />
+                {data.committeeDemand.slice(0, 20).map((c) => (
+                  <Row key={c.name} term={c.name} value={String(c.n)} />
+                ))}
               </dl>
             </>
           )}

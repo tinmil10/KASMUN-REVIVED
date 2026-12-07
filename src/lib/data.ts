@@ -6,9 +6,9 @@ import type { Committee } from "@/lib/types";
 
 export const COMMITTEES_TAG = "committees";
 
-/* Seeded empty: the list is whatever won the comeback vote, and the board
-   pastes it in from the panel. Every form that asks for a preference reads
-   this, so adding the winners is a data change, not a deploy. */
+/* The conference's committees. The delegate and chair forms read this for
+   their preference question, and the board edits the list from the panel, so
+   adding or renaming a committee is a data change, not a deploy. */
 export async function committees(): Promise<Committee[]> {
   "use cache";
   cacheTag(COMMITTEES_TAG);

@@ -11,7 +11,7 @@ import {
   randomCodeBody, signToken, readToken,
 } from "../src/lib/crypto";
 import { normalise } from "../src/lib/codes";
-import { questionsOf, ROLES, CODE_PREFIX } from "../src/lib/forms";
+import { questionsOf, ROLES, CODE_PREFIX, MAX_COMMITTEE_PICKS } from "../src/lib/forms";
 
 let failed = 0;
 const ok = (name: string, cond: boolean, extra = "") => {
@@ -73,6 +73,26 @@ for (const r of ROLES) {
 const booth = questionsOf("booth");
 ok("the booth form is bilingual", booth.some((q) => "qAr" in q && q.qAr));
 ok("the other forms are not", !questionsOf("delegate").some((q) => "qAr" in q && q.qAr));
+
+/* The committee question and the agreement are the two things that moved onto
+   the delegate form, so they are the two the build should refuse to lose. */
+{
+  const del = questionsOf("delegate");
+  const pref = del.find((q) => q.type === "committees");
+  ok("delegates pick committees on the form", Boolean(pref), pref?.id);
+  ok("the pick limit is six", (pref?.max ?? 0) === MAX_COMMITTEE_PICKS, String(MAX_COMMITTEE_PICKS));
+  ok("picking a committee is required", Boolean(pref?.req));
+
+  for (const r of ["delegate", "chair"] as const) {
+    const agree = questionsOf(r).find((q) => q.type === "checkbox");
+    ok(`${r}: has to agree to the terms`, Boolean(agree?.req));
+    ok(`${r}: the terms are a link, not a wall of text`, agree?.q.includes("{link}") === true);
+    ok(`${r}: the link points at the code of conduct`, agree?.link?.href === "/terms");
+  }
+
+  ok("only the delegate form asks for a committee",
+    ROLES.filter((r) => questionsOf(r).some((q) => q.type === "committees")).join(",") === "delegate");
+}
 
 console.log("\nmoney");
 {

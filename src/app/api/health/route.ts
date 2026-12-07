@@ -39,19 +39,19 @@ export async function GET() {
         if (rows.length === 0) throw new Error("no active board member — nobody can sign in");
         return `${rows.length} active, ${unclaimed} yet to choose a password`;
       }],
-      ["vote", async () => {
-        /* Active rows only. The table also holds committees the board has
-           switched off, and counting those said "32 on the ballot" over a
-           ballot showing 16 — a health check that disagrees with the page is
-           worse than no health check. */
+      ["committees", async () => {
+        /* Active rows only. The table keeps committees the board has switched
+           off so nobody already allocated loses their reference, and counting
+           those would report a longer list than the form actually offers — a
+           health check that disagrees with the page is worse than none. */
         const { error, count } = await db()
-          .from("vote_options")
+          .from("committees")
           .select("id", { count: "exact", head: true })
           .eq("active", true);
         if (error) throw new Error(error.message);
         const n = count ?? 0;
-        if (n === 0) throw new Error("no committees are active — the ballot would be empty");
-        return `${n} committees on the ballot`;
+        if (n === 0) throw new Error("no committees are active — the delegate form has nothing to offer");
+        return `${n} committees on the delegate form`;
       }],
       ["scoring", async () => {
         const { probeScoring } = await import("@/lib/ai");

@@ -1,6 +1,6 @@
 import type { WindowState } from "@/lib/types";
 
-/* The vote site's chip, re-labelled for application windows. The dot colours
+/* The previous site's chip, re-labelled for application windows. The dot colours
    are the same four states, so the two sites read identically. */
 const CHIP: Record<WindowState, { status: string; label: string; sr: string }> = {
   open:    { status: "online",    label: "open",         sr: "applications are open" },

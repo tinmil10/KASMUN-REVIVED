@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Exo_2, Michroma, Oxanium } from "next/font/google";
 import "./globals.css";
 
-/* Blanka, RQND and Neo Tech were never supplied as web fonts, so the vote site
+/* Blanka, RQND and Neo Tech were never supplied as web fonts, so the previous site
    stands in free faces with the same roles and proportions. The same three are
    used here, deliberately, so the two sites are one identity rather than two
    near-misses. Swap these three lines if the real files arrive. */
@@ -12,7 +12,7 @@ const neotech = Exo_2({ variable: "--font-neotech", subsets: ["latin"], weight: 
 
 export const metadata: Metadata = {
   title: "KASMUN REVIVED",
-  description: "The committees come back. Vote, apply, and take your place at KASMUN REVIVED.",
+  description: "The committees come back. Apply and take your place at KASMUN REVIVED.",
   robots: { index: false, follow: false },
 };
 

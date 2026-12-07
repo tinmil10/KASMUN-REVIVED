@@ -10,7 +10,6 @@ import { issueCode, revokeCode } from "@/lib/codes";
 import { openPayment } from "@/lib/payments";
 import { bumpCommittees } from "@/lib/data";
 import { payment, putSettings } from "@/lib/settings";
-import { bumpVote, voteResults, voteSettings } from "@/lib/vote";
 import { log } from "@/lib/audit";
 import { ROLES, type Role } from "@/lib/forms";
 import type { AppStatus, EbTier } from "@/lib/types";
@@ -222,9 +221,10 @@ export async function markPaid(form: FormData): Promise<void> {
 }
 
 /* ----------------------------------------------------------- committees --
-   The board pastes the winners of the comeback vote in here, one per line as
-   "NAME — one line of description". Replacing the list is the common case, so
-   the whole textarea is the source of truth. */
+   The conference's committee list, one per line as "NAME — one line of
+   description". This is what the delegate and chair forms offer as a
+   preference. Replacing the list is the common case, so the whole textarea is
+   the source of truth. */
 
 export async function saveCommittees(form: FormData): Promise<void> {
   const me = await requireEb();
@@ -438,108 +438,4 @@ export async function resetMemberPassword(_: Result, form: FormData): Promise<Re
   await log(me.email, "eb.password_reset", { subjectType: "eb_member", subjectId: id });
   revalidatePath("/eb/roster");
   return { ok: true, note: "changed — tell them the new one." };
-}
-
-
-/* ---------------------------------------------------------- the vote ----- */
-
-/** The ballot, as a textarea: "UNSC — the security council", one per line. */
-export async function saveVoteOptions(form: FormData): Promise<void> {
-  const me = await requireEb();
-  const text = String(form.get("options") ?? "");
-
-  const rows = text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((line, i) => {
-      const [head, ...rest] = line.split(/\s+[—–-]\s+/);
-      const acronym = (head ?? "").trim().toUpperCase().slice(0, 12);
-      const tail = rest.join(" — ").trim();
-      return {
-        acronym,
-        // "UNSC — the security council" gives both; "UNSC" alone names itself.
-        name: (tail || acronym).slice(0, 120),
-        blurb: "",
-        sort: i,
-        active: true,
-      };
-    })
-    .filter((r) => r.acronym);
-
-  if (rows.length) {
-    await db().from("vote_options").upsert(rows, { onConflict: "acronym" });
-    const kept = rows.map((r) => r.acronym);
-    await db().from("vote_options").update({ active: false })
-      .not("acronym", "in", `(${kept.map((a) => `"${a.replace(/"/g, "")}"`).join(",")})`);
-  } else {
-    await db().from("vote_options").update({ active: false }).neq("acronym", "");
-  }
-
-  bumpVote();
-  await log(me.email, "vote.options_saved", { detail: { count: rows.length } });
-  revalidatePath("/eb/vote");
-  revalidatePath("/vote");
-}
-
-export async function saveVote(form: FormData): Promise<void> {
-  const me = await requireEb();
-  const current = await voteSettings();
-  const results = str(form, "results");
-
-  await putSettings("vote", {
-    ...current,
-    enabled: form.get("enabled") === "on",
-    opensAt: str(form, "opensAt") ? new Date(str(form, "opensAt")).toISOString() : null,
-    closesAt: str(form, "closesAt") ? new Date(str(form, "closesAt")).toISOString() : null,
-    maxPicks: Math.max(1, Math.min(12, Number(str(form, "maxPicks")) || 1)),
-    results: (["live", "after", "never"].includes(results) ? results : "live") as "live" | "after" | "never",
-    question: str(form, "question") || current.question,
-  }, me.email);
-
-  bumpVote();
-  await log(me.email, "vote.settings_saved");
-  revalidatePath("/eb/vote");
-  revalidatePath("/vote");
-}
-
-/** Copies the top N of the ballot into the committee list for the conference. */
-export async function promoteWinners(form: FormData): Promise<void> {
-  const me = await requireSuper();
-  const take = Math.max(1, Math.min(30, Number(str(form, "take")) || 1));
-  const results = (await voteResults()).slice(0, take);
-  if (results.length === 0) return;
-
-  const rows = results.map((r, i) => ({
-    slug: r.acronym.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || `committee-${i + 1}`,
-    name: r.acronym,
-    blurb: r.name === r.acronym ? "" : r.name,
-    sort: i,
-    active: true,
-  }));
-
-  // Adds the winners; it does not deactivate anything the board added by hand.
-  await db().from("committees").upsert(rows, { onConflict: "slug" });
-
-  const settings = await voteSettings();
-  await putSettings("vote", { ...settings, promoted: true }, me.email);
-
-  bumpCommittees();
-  bumpVote();
-  await log(me.email, "vote.promoted", {
-    detail: { take, committees: rows.map((r) => r.name) },
-  });
-  revalidatePath("/eb/vote");
-  revalidatePath("/eb/committees");
-}
-
-/** Wipes every ballot. For a spoiled round — the options themselves survive. */
-export async function clearBallots(): Promise<void> {
-  const me = await requireSuper();
-  // ballot_picks goes with it: the foreign key cascades on delete.
-  await db().from("ballots").delete().neq("voter_hash", "");
-  bumpVote();
-  await log(me.email, "vote.cleared");
-  revalidatePath("/eb/vote");
-  revalidatePath("/vote");
 }

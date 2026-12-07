@@ -1,7 +1,8 @@
 /* The application forms.
  *
- * Question sets carried over from the previous summit's build, with the
- * conference renamed. Two deliberate changes:
+ * Delegate and chair were rewritten to the board's own question sets. The
+ * other four are the sets carried over from the previous summit's build, with
+ * the conference renamed, and two deliberate changes:
  *
  *  - Volunteer is the admin set with the wording moved across to volunteering,
  *    rather than a form that asks a volunteer to describe an admin's duties.
@@ -11,12 +12,20 @@
  *
  * Only the booth form is bilingual (qAr / secAr / noteAr), which is where the
  * Arabic is actually needed — the applicants are local businesses.
+ *
+ * Committee preference is a question on the delegate form now, not a separate
+ * public ballot. It reads the live committee list, so the board changes what
+ * is on offer at /eb/committees without a deploy.
  */
 
 export const ROLES = ["delegate", "chair", "admin", "volunteer", "media", "booth"] as const;
 export type Role = (typeof ROLES)[number];
 
-export type QType = "text" | "textarea" | "select" | "file" | "committees";
+export type QType = "text" | "textarea" | "select" | "file" | "committees" | "checkbox";
+
+/* How many committees a delegate may pick. The picker counts down to it and
+   the server re-checks it, so a crafted request cannot pick all of them. */
+export const MAX_COMMITTEE_PICKS = 6;
 
 export type Question = {
   id: string;
@@ -27,6 +36,10 @@ export type Question = {
   accept?: "image" | "doc";
   hint?: string;
   req?: boolean;
+  /** committees: the most that may be picked. Defaults to MAX_COMMITTEE_PICKS. */
+  max?: number;
+  /** checkbox: a link put in place of {link} inside the label. */
+  link?: { href: string; text: string };
 };
 
 export type Section = {
@@ -70,77 +83,80 @@ export const CODE_PREFIX: Record<Role, string> = {
 const GENDER = ["Male", "Female", "Prefer not to say"];
 const GRADE = ["7", "8", "9", "10", "11", "12", "University", "Other"];
 
+/* The agreement is the same on every form that carries one: one tick, the
+   wording the board asked for, and the code of conduct itself behind a link
+   rather than pasted above the box where nobody reads it. */
+const AGREE: Question = {
+  id: "agree",
+  q: "I agree to all the {link} and understand that failure to follow them may lead to disqualification or, in severe cases, removal from the event.",
+  type: "checkbox",
+  req: true,
+  link: { href: "/terms", text: "terms and conditions" },
+};
+
+const COMMITTEE_PREF: Question = {
+  id: "compref",
+  q: `Which committees would you like to sit on? Pick up to ${MAX_COMMITTEE_PICKS}.`,
+  type: "committees",
+  max: MAX_COMMITTEE_PICKS,
+  req: true,
+  hint: "in no particular order. the board allocates seats, so picking more gives you a better chance of one of them.",
+};
+
 const delegate: FormItem[] = [
   { sec: "Personal info" },
   { id: "name",   q: "Full name", type: "text", req: true },
-  { id: "gender", q: "Gender", type: "select", options: GENDER, req: true },
   { id: "age",    q: "Age", type: "text", req: true },
   { id: "grade",  q: "Grade level", type: "select", options: GRADE, req: true },
-  { id: "school", q: "School name", type: "text", req: true },
-  { id: "email",  q: "Email", type: "text", req: true },
   { id: "phone",  q: "Phone number", type: "text", req: true },
+  { id: "email",  q: "Email address", type: "text", req: true },
+  { id: "school", q: "School name", type: "text", req: true },
 
-  { sec: "Experience" },
-  { id: "exp", q: "Provide all your previous summit experiences in this format — Summit Name / Committee / Award (if you received any). If you're a first timer, leave this blank.", type: "textarea" },
-  { id: "expproof", q: "Proof of experience", type: "file", accept: "doc", hint: "Optional. A certificate, award or letter — a PDF or a picture of one." },
-
-  { sec: "Preference" },
+  { sec: "Committees" },
+  COMMITTEE_PREF,
 
   { sec: "Background" },
-  { id: "motivation", q: "What motivated you to attend KASMUN REVIVED?", type: "textarea", req: true },
-  { id: "skills", q: "What skills make you stand out as a delegate?", type: "textarea", req: true },
-  { id: "threewords", q: "In three words, how would you describe yourself?", type: "text", req: true },
-  { id: "winner", q: "How would you describe the person who wins every debate?", type: "textarea", req: true },
-  { id: "bestdel", q: "What do you believe you need in order to win the Best Delegate award?", type: "textarea", req: true },
-  { id: "heard", q: "How did you hear about KASMUN REVIVED?", type: "text", req: true },
-  { id: "conflict", q: "If a disagreement or conflict arises with another delegate during a committee session, how would you handle it?", type: "textarea", req: true },
-  { id: "unite", q: "What, in your opinion, is the number one method to unite a committee under one solution?", type: "textarea", req: true },
+  { id: "why", q: "Why do you want to attend KASMUN REVIVED?", type: "textarea", req: true },
+  { id: "qualities", q: "In your opinion, what qualities should a good delegate have?", type: "textarea", req: true },
+  { id: "learn", q: "What do you hope to learn from the experience?", type: "textarea", req: true },
+  { id: "threewords", q: "Describe yourself in three words.", type: "text", req: true },
+
+  { sec: "Experience" },
+  { id: "exp", q: "List your previous experiences in this format — Conference Name / Delegation / Committee / Awards if any. If you are a first timer, leave this blank.", type: "textarea" },
+  { id: "expproof", q: "Proof of experience", type: "file", accept: "doc", hint: "Optional. A certificate, award or letter — a PDF or a picture of one." },
 
   { sec: "Miscellaneous" },
-  { id: "access", q: "Do you have any accessibility / special needs? If so, please provide them.", type: "textarea", req: true },
-  { id: "dietary", q: "Do you have any dietary restrictions or allergies? If so, please provide them.", type: "textarea", req: true },
-  { id: "emerg", q: "Emergency contact name & number", type: "text", req: true },
+  { id: "dietary", q: "Any allergies or dietary restrictions? If so, please list them.", type: "textarea", req: true },
+  { id: "access", q: "Any disabilities or accessibility requirements we should be aware of?", type: "textarea", req: true },
 
-  { sec: "Photo" },
+  { sec: "Agreement" },
+  AGREE,
 ];
 
 const chair: FormItem[] = [
   { sec: "Personal info" },
   { id: "name",   q: "Full name", type: "text", req: true },
-  { id: "gender", q: "Gender", type: "select", options: GENDER, req: true },
   { id: "age",    q: "Age", type: "text", req: true },
-  { id: "grade",  q: "Grade level", type: "select", options: GRADE, req: true },
-  { id: "school", q: "School name", type: "text", req: true },
-  { id: "email",  q: "Email", type: "text", req: true },
   { id: "phone",  q: "Phone number", type: "text", req: true },
+  { id: "email",  q: "Email address", type: "text", req: true },
+  { id: "school", q: "School name", type: "text", req: true },
+
+  { sec: "Background" },
+  { id: "why", q: "Why do you want to attend KASMUN REVIVED as a chair?", type: "textarea", req: true },
+  { id: "approach", q: "In your opinion, how can a chair be approachable and authoritative at the same time?", type: "textarea", req: true },
+  { id: "arguing", q: "If two delegates start arguing in the middle of committee, how would you handle it?", type: "textarea", req: true },
+  { id: "threewords", q: "Describe yourself in three words.", type: "text", req: true },
 
   { sec: "Experience" },
-  { id: "why", q: "Why do you want to be a Chair?", type: "textarea", req: true },
-  { id: "skills", q: "What relevant skills do you bring to the role of Chair?", type: "textarea", req: true },
-  { id: "exp", q: "Provide all your previous summit experiences in this format — Summit Name / Committee / Award (if you received any)", type: "textarea", req: true },
-  { id: "expproof", q: "Proof of experience", type: "file", accept: "doc", hint: "Optional. A certificate, award or letter — a PDF or a picture of one." },
-
-  { sec: "Preference" },
-
-  { sec: "Situational questions" },
-  { id: "dominate", q: "A delegate dominates discussion and others can barely speak — how would you handle such a situation?", type: "textarea", req: true },
-  { id: "decorum", q: "A delegate continues to break decorum after multiple warnings — what would you do next?", type: "textarea", req: true },
-  { id: "stall", q: "Debate stalls in your committee — what is the next step you would take to restart it?", type: "textarea", req: true },
-
-  { sec: "Reflection" },
-  { id: "respon", q: "What is the most important responsibility for a chair?", type: "textarea", req: true },
-  { id: "memorable", q: "What, in your opinion, makes a successful and memorable committee?", type: "textarea", req: true },
-  { id: "unite", q: "What, in your opinion, is the number one method to unite a committee under one solution?", type: "textarea", req: true },
+  { id: "exp", q: "List your previous experiences in this format — Conference Name / Delegation / Committee / Awards if any.", type: "textarea", req: true },
+  { id: "expproof", q: "Proof of experience", type: "file", accept: "doc", hint: "A certificate, award or letter — a PDF or a picture of one." },
 
   { sec: "Miscellaneous" },
-  { id: "access", q: "Do you have any accessibility / special needs? If so, please provide them.", type: "textarea", req: true },
-  { id: "dietary", q: "Do you have any dietary restrictions or allergies? If so, please provide them.", type: "textarea", req: true },
-  { id: "emerg", q: "Emergency contact name & number", type: "text", req: true },
+  { id: "dietary", q: "Any allergies or dietary restrictions? If so, please list them.", type: "textarea", req: true },
+  { id: "access", q: "Any disabilities or accessibility requirements we should be aware of?", type: "textarea", req: true },
 
-  { sec: "Final question" },
-  { id: "anything", q: "Is there anything else you would like the Executive Board to know about you?", type: "textarea", req: true },
-
-  { sec: "Photo" },
+  { sec: "Agreement" },
+  AGREE,
 ];
 
 const admin: FormItem[] = [
