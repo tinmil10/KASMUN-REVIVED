@@ -1,21 +1,19 @@
 import { CutHeadline } from "@/components/brand/CutHeadline";
 import { Tag } from "@/components/brand/Tag";
 import { ROLES, ROLE_INFO } from "@/lib/forms";
-import { ai, conference, payment, windows } from "@/lib/settings";
+import { conference, payment, windows } from "@/lib/settings";
 import { getEbSession } from "@/lib/session";
-import { canConference, canMoney, canSite } from "@/lib/access";
-import { saveAi, saveConference, savePayment, saveWindows } from "@/app/eb/actions";
+import { canConference, canMoney } from "@/lib/access";
+import { saveConference, savePayment, saveWindows } from "@/app/eb/actions";
 
 const major = (minor: number) => (minor ? String(minor / 100) : "");
 
 export default async function Settings() {
-  const [me, conf, win, pay, cfg] = await Promise.all([
-    getEbSession(), conference(), windows(), payment(), ai(),
+  const [me, conf, win, pay] = await Promise.all([
+    getEbSession(), conference(), windows(), payment(),
   ]);
   /* Three separate questions, not one. Finance edits the fees without being
-     able to touch the conference; secretariat edits the conference without
-     being able to change what the model does. */
-  const isSuper = me ? canSite(me.tier) : false;
+     able to touch the conference, and secretariat the other way round. */
   const canEditMoney = me ? canMoney(me.tier) : false;
   const canEditConference = me ? canConference(me.tier) : false;
   const delegateAccount = pay.accounts?.delegate ?? { bank: "", holder: "", account: "", iban: "", swift: "" };
@@ -78,6 +76,21 @@ export default async function Settings() {
           <p className="t-system text-sm text-white/55">finance, secretariat and super-admins only.</p>
         ) : (
           <form action={savePayment} className="flex flex-col gap-6">
+            {/* The master switch. Everything below it is still editable while
+                it is off, so the board can set the fees up in advance and turn
+                charging on in one move when they are ready. */}
+            <div className="flex flex-col gap-2">
+              <label className="flex items-center gap-3">
+                <input type="checkbox" name="pay_enabled" defaultChecked={pay.enabled} className="tickbox" />
+                <span className="t-system text-sm">charge for places</span>
+              </label>
+              <p className="t-system text-xs text-white/55">
+                {pay.enabled
+                  ? "on. accepted applicants are asked to pay from their portal, and the amounts below are shown on the apply pages."
+                  : "off. applications are taken and places are given out, nobody is asked for money, no amount is shown anywhere, and the payment screen does not exist. the fees below are kept for when you turn it back on."}
+              </p>
+            </div>
+
             <div className="flex flex-wrap items-center gap-3">
               <Tag tone="pink">empty until you fill it in</Tag>
               <p className="t-system text-xs text-white/55">
@@ -151,53 +164,6 @@ export default async function Settings() {
         )}
       </Section>
 
-      {/* ------------------------------------------------------------ ai -- */}
-      <Section title="automatic checking">
-        {!isSuper ? (
-          <p className="t-system text-sm text-white/55">super-admins only.</p>
-        ) : (
-          <form action={saveAi} className="flex flex-col gap-5">
-            <label className="flex items-center gap-3">
-              <input type="checkbox" name="enabled" defaultChecked={cfg.enabled} className="size-5 accent-[#ffc646]" />
-              <span className="t-system text-sm">check delegate applications as they arrive</span>
-            </label>
-
-            <Field name="model" label="model" defaultValue={cfg.model} placeholder="gemini-2.5-flash" />
-            <p className="t-system text-xs text-white/45">
-              any model the configured provider serves. the provider itself lives in the deployment&rsquo;s
-              environment, not here — changing the model is safe from this page.
-            </p>
-
-            <div>
-              <span className="t-label text-[10px] text-white/45">auto-accept</span>
-              <div className="mt-2 flex flex-wrap gap-4">
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" name="auto_delegate" defaultChecked={cfg.autoAcceptRoles.includes("delegate")} className="size-5 accent-[#ffc646]" />
-                  <span className="t-system text-sm">{ROLE_INFO.delegate.label}</span>
-                </label>
-              </div>
-              <p className="t-system mt-2 text-xs text-white/45">
-                delegates only, and that is fixed in the code rather than left to this page. chairs, admins,
-                volunteers, media and booths are a judgement about someone&rsquo;s part in running the
-                conference, not something a model should answer — they are recorded and wait for you in
-                the queue.
-              </p>
-              <p className="t-system mt-2 text-xs text-white/45">
-                there is no grade and no score. the checker answers one question — accept outright, or
-                send it to you — and any delegate it does not accept lands in the queue. nobody is ever
-                rejected automatically.
-              </p>
-            </div>
-
-            <label className="flex items-center gap-3">
-              <input type="checkbox" name="fairness" defaultChecked={cfg.firstTimerFairness} className="size-5 accent-[#ffc646]" />
-              <span className="t-system text-sm">do not penalise first-timers for having no experience</span>
-            </label>
-
-            <button className="btn btn-gold self-start">save checking</button>
-          </form>
-        )}
-      </Section>
     </>
   );
 }

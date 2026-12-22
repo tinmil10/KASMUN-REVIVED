@@ -18,7 +18,7 @@ export default async function Committees() {
       <CutHeadline lines={["COMMITTEES"]} size="clamp(36px, 6vw, 60px)" />
 
       <p className="t-system mt-6 max-w-2xl text-sm text-white/70">
-        the conference's committees, one per line — this is the list the delegate and chair forms offer. a dash after the name adds a description:
+        the conference&rsquo;s committees, one per line — this is the list the delegate and chair forms offer. a dash after the name adds a description:
         <br />
         <span className="t-keepcase text-white/50">UNSC — the security council, crisis format</span>
       </p>

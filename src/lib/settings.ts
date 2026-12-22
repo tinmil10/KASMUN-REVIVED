@@ -4,7 +4,7 @@ import { db } from "@/lib/supabase/server";
 import { hasDb } from "@/lib/env.server";
 import { ROLES, type Role } from "@/lib/forms";
 import type {
-  AiSettings, CapacitySettings, ConferenceSettings, PaymentSettings,
+  CapacitySettings, ConferenceSettings, PaymentSettings,
   RoleWindow, WindowSettings, WindowState,
 } from "@/lib/types";
 
@@ -23,18 +23,13 @@ const emptyAccount = { bank: "", holder: "", account: "", iban: "", swift: "" };
 
 const PAYMENT: PaymentSettings = {
   ...emptyAccount,
+  enabled: false,
   currency: "SAR", reference: "", qrPath: "",
   accounts: {},
   fees: { delegate: 0, chair: 0, admin: 0, volunteer: 0, media: 0, booth: 0 },
   freeRoles: [],
   feeNotes: { delegate: "", chair: "", admin: "", volunteer: "", media: "", booth: "" },
   instructions: "",
-};
-
-const AI: AiSettings = {
-  enabled: false, model: "gemini-2.5-flash",
-  autoAcceptRoles: ["delegate"], firstTimerFairness: true,
-  showRationaleToApplicant: false,
 };
 
 /* Stored settings are cached per key and invalidated when the board saves, so
@@ -57,7 +52,6 @@ async function group<T>(key: string, fallback: T): Promise<T> {
 
 export const conference = () => group("conference", CONFERENCE);
 export const payment = () => group("payment", PAYMENT);
-export const ai = () => group("ai", AI);
 
 export async function windows(): Promise<WindowSettings> {
   const stored = (await raw("windows")) as Partial<Record<Role, Partial<RoleWindow>>>;
@@ -134,6 +128,10 @@ export function isFree(p: PaymentSettings, role: Role): boolean {
     explicitly declared free — never inferred from an amount of zero, which is
     how a role nobody had priced yet ended up advertised as costing nothing. */
 export function priceLabel(p: PaymentSettings, role: Role): string {
+  /* Nothing is being charged, so no page quotes a price. Not "free" either:
+     charging is off for now, which is not the same as a decision that this
+     role will never cost anything. */
+  if (!p.enabled) return "";
   if (isFree(p, role)) return "free";
   return money(p.fees?.[role] ?? 0, p.currency);
 }

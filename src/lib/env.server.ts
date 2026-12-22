@@ -30,9 +30,6 @@ export const REQUIRED_VARS = [
 
 export const OPTIONAL_VARS = [
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-  "AI_API_KEY",
-  "AI_BASE_URL",
-  "AI_MODEL",
   /* The sheet export. Without these the panel shows the three steps to set
      them up, and the copy and csv buttons work regardless. */
   "GOOGLE_SERVICE_ACCOUNT_EMAIL",
@@ -59,22 +56,3 @@ export const hasDb = () =>
   Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL);
 export const sessionSecret = () => need("SESSION_SECRET");
 export const supabaseUrl = () => need("NEXT_PUBLIC_SUPABASE_URL");
-
-/* Optional: without a key the AI step is skipped and applications simply wait
-   for the board, which is a working state, not an error.
-
-   Any provider that speaks the OpenAI /chat/completions shape works here, so
-   the board can change provider without a code change. The default is Google's
-   OpenAI-compatible endpoint, which has a free tier. Others, for reference:
-     Groq        https://api.groq.com/openai/v1
-     OpenRouter  https://openrouter.ai/api/v1
-     DeepSeek    https://api.deepseek.com/v1
-     Mistral     https://api.mistral.ai/v1
-     OpenAI      https://api.openai.com/v1
-   AI_BASE_URL takes the part before /chat/completions, with no trailing slash. */
-export const aiKey = () => process.env.AI_API_KEY ?? "";
-export const aiBaseUrl = () =>
-  (process.env.AI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai")
-    .replace(/\/+$/, "");
-export const aiModel = () => process.env.AI_MODEL || "gemini-2.5-flash";
-export const hasAI = () => Boolean(process.env.AI_API_KEY);

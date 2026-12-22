@@ -148,6 +148,7 @@ console.log("\nwhat a role costs");
 {
   const { priceLabel, isFree, money } = await import("../src/lib/settings");
   const base = {
+    enabled: true,
     bank: "", holder: "", account: "", iban: "", swift: "",
     currency: "SAR", reference: "", qrPath: "", accounts: {}, instructions: "",
     fees: { delegate: 14000, chair: 12000, admin: 7000, volunteer: 7000, media: 7000, booth: 0 },
@@ -160,6 +161,9 @@ console.log("\nwhat a role costs");
     priceLabel({ ...base, freeRoles: [] }, "booth") === "fee to be confirmed",
     priceLabel({ ...base, freeRoles: [] }, "booth"));
   ok("money() alone still refuses to say free", money(0, "SAR") === "fee to be confirmed");
+  ok("no price is quoted while charging is off",
+    priceLabel({ ...base, enabled: false }, "delegate") === "",
+    priceLabel({ ...base, enabled: false }, "delegate"));
   ok("isFree only knows what it was told", isFree(base, "booth") && !isFree(base, "media"));
 }
 

@@ -75,7 +75,9 @@ export async function loadPortal(applicationId: string): Promise<PortalView | nu
     .filter((x) => x.a.trim().length > 0);
 
   let paymentView: PortalView["payment"] = null;
-  if (pay) {
+  /* A row from before payments were switched off is not shown either: the
+     board turned charging off, so the portal stops asking. */
+  if (pay && settings.enabled) {
     const account = accountFor(settings, role);
     const amountMinor = pay.amount_minor ?? 0;
     paymentView = {

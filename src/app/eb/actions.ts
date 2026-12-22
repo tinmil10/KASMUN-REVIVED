@@ -329,8 +329,11 @@ export async function savePayment(form: FormData): Promise<void> {
     if (form.get(`free_${r}`) === "on") freeRoles.push(r);
   }
 
+  const enabled = form.get("pay_enabled") === "on";
+
   await putSettings("payment", {
     ...current,
+    enabled,
     currency: str(form, "currency") || "SAR",
     bank: str(form, "bank"),
     holder: str(form, "holder"),
@@ -367,23 +370,6 @@ export async function savePayment(form: FormData): Promise<void> {
   await log(me.email, "settings.payment", { detail: { fees } });
   revalidatePath("/eb/settings");
   revalidatePath("/portal/pay");
-}
-
-export async function saveAi(form: FormData): Promise<void> {
-  const me = await requireSuper();
-  /* Delegates are the only role the checker can ever see, so this is the only
-     checkbox that can mean anything. Filtering here as well as in the form
-     means a hand-made POST cannot switch it on for chairs. */
-  const roles = ROLES.filter((r) => r === "delegate" && form.get(`auto_${r}`) === "on");
-  await putSettings("ai", {
-    enabled: form.get("enabled") === "on",
-    model: str(form, "model") || "gemini-2.5-flash",
-    autoAcceptRoles: roles,
-    firstTimerFairness: form.get("fairness") === "on",
-    showRationaleToApplicant: false,
-  }, me.email);
-  await log(me.email, "settings.ai", { detail: { autoAcceptRoles: roles } });
-  revalidatePath("/eb/settings");
 }
 
 /* --------------------------------------------------------------- roster -- */

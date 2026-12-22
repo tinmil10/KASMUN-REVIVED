@@ -43,6 +43,10 @@ export type BankAccount = {
 };
 
 export type PaymentSettings = BankAccount & {
+  /** Off: nobody is charged for anything. Applications are taken, the portal
+      shows no payment, and no payment row is opened on acceptance. Default,
+      so a deployment that has never been configured asks nobody for money. */
+  enabled: boolean;
   currency: string;
   reference: string;
   qrPath: string;
@@ -54,14 +58,6 @@ export type PaymentSettings = BankAccount & {
   freeRoles: Role[];
   feeNotes: Record<Role, string>;
   instructions: string;
-};
-
-export type AiSettings = {
-  enabled: boolean;
-  model: string;
-  autoAcceptRoles: Role[];
-  firstTimerFairness: boolean;
-  showRationaleToApplicant: boolean;
 };
 
 export type CapacitySettings = Record<Role, number | null>;
@@ -86,8 +82,6 @@ export type ApplicationRow = {
   files: UploadRef[];
   committee_prefs: string[];
   locale: string;
-  ai_verdict: string | null;
-  ai_rationale: string | null;
   ai_model: string | null;
   ai_at: string | null;
   decided_by: string | null;

@@ -17,10 +17,8 @@ export type Insights = {
   decided: number;
   accepted: number;
   acceptRate: number | null;
-  byAi: number;
+
   byBoard: number;
-  checked: number;
-  sentToBoardByChecker: number;
   awaitingReview: number;
   /** Applications per day, oldest first, for the last 30 days. */
   daily: { day: string; n: number }[];
@@ -53,7 +51,7 @@ export async function insights(roles: readonly Role[]): Promise<Insights | null>
 
   const [apps, pays, codes, prefs, coms] = await Promise.all([
     db().from("applications")
-      .select("role, status, school, ai_verdict, decided_by, decided_at, created_at").in("role", scope),
+      .select("role, status, school, decided_by, decided_at, created_at").in("role", scope),
     db().from("payments").select("status, amount_minor, currency").in("role", scope),
     db().from("access_codes").select("used_at").in("role", scope),
     db().from("applications").select("committee_prefs").in("role", scope),
@@ -62,7 +60,7 @@ export async function insights(roles: readonly Role[]): Promise<Insights | null>
 
   type Row = {
     role: Role; status: AppStatus; school: string | null;
-    ai_verdict: string | null; decided_by: string | null;
+    decided_by: string | null;
     decided_at: string | null; created_at: string;
   };
   const rows = (apps.data ?? []) as Row[];
@@ -70,16 +68,12 @@ export async function insights(roles: readonly Role[]): Promise<Insights | null>
   const byRole = EMPTY_ROLES();
   const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<AppStatus, number>;
   const schools = new Map<string, number>();
-  let byAi = 0, byBoard = 0, checked = 0, sentToBoardByChecker = 0;
+  let byBoard = 0;
 
   for (const r of rows) {
     if (r.role in byRole) byRole[r.role]++;
     if (r.status in byStatus) byStatus[r.status]++;
-    if (r.ai_verdict) {
-      checked++;
-      if (r.ai_verdict !== "accept") sentToBoardByChecker++;
-    }
-    if (r.decided_at) { if (r.decided_by === "ai") byAi++; else byBoard++; }
+    if (r.decided_at) byBoard++;
     const school = (r.school ?? "").trim();
     if (school) schools.set(school, (schools.get(school) ?? 0) + 1);
   }
@@ -116,7 +110,7 @@ export async function insights(roles: readonly Role[]): Promise<Insights | null>
   }
 
   const codeRows = (codes.data ?? []) as { used_at: string | null }[];
-  const decided = byAi + byBoard;
+  const decided = byBoard;
 
   return {
     total: rows.length,
@@ -124,9 +118,7 @@ export async function insights(roles: readonly Role[]): Promise<Insights | null>
     decided,
     accepted: byStatus.accepted,
     acceptRate: decided ? Math.round((byStatus.accepted / decided) * 100) : null,
-    byAi, byBoard,
-    checked,
-    sentToBoardByChecker,
+    byBoard,
     awaitingReview: byStatus.submitted + byStatus.under_review,
     daily,
     topSchools: [...schools.entries()]

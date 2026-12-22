@@ -4,18 +4,16 @@ import { db } from "@/lib/supabase/server";
 import { hasDb } from "@/lib/env.server";
 import { ROLES, ROLE_INFO, questionsOf, type Role } from "@/lib/forms";
 import { decide } from "@/app/eb/actions";
-import { ai } from "@/lib/settings";
 import { myRoles } from "@/lib/session";
 
 type Row = {
   id: string; role: Role; status: string; full_name: string; email: string; school: string | null;
   created_at: string; answers: Record<string, string | string[]>;
-  ai_rationale: string | null; ai_verdict: string | null;
 };
 
 export default async function Queue({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const { role: filter } = await searchParams;
-  const [cfg, mine] = await Promise.all([ai(), myRoles()]);
+  const mine = await myRoles();
   // The queue only ever contains this member's department. The filter chips
   // narrow within that; they cannot widen past it.
   const visible = ROLES.filter((r) => mine.includes(r));
@@ -27,7 +25,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
   if (hasDb()) {
     let q = db()
       .from("applications")
-      .select("id, role, status, full_name, email, school, created_at, answers, ai_rationale, ai_verdict")
+      .select("id, role, status, full_name, email, school, created_at, answers")
       .in("status", ["submitted", "under_review"])
       .in("role", visible)
       .order("created_at", { ascending: true })
@@ -46,7 +44,6 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
         <CutHeadline lines={["QUEUE"]} size="clamp(44px, 8vw, 72px)" />
         <p className="t-system text-sm text-white/55">
           {rows.length} waiting
-          {cfg.enabled ? " · checking delegates" : " · checking off"}
         </p>
       </div>
 
@@ -79,20 +76,10 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
                 </span>
                 <span className="flex items-center gap-3">
                   {r.status === "under_review" && <Tag tone="gold">review</Tag>}
-                  {r.ai_verdict === "review" && <Tag tone="pink">checker says read it</Tag>}
                 </span>
               </summary>
 
               <div className="mt-5 flex flex-col gap-5 border-t border-lilac/15 pt-5">
-                {r.ai_rationale && (
-                  <div>
-                    <h3 className="t-label text-[11px] text-gold">checker&rsquo;s note</h3>
-                    <p className="t-system mt-1 text-sm text-white/75">{r.ai_rationale}</p>
-                    <p className="t-system mt-2 text-xs text-white/35">
-                      board-only. the applicant never sees this.
-                    </p>
-                  </div>
-                )}
 
                 <div>
                   <h3 className="t-label text-[11px] text-lilac">answers</h3>

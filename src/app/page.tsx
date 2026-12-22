@@ -102,7 +102,6 @@ export default async function Home() {
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/apply" className="btn btn-gold">apply now</Link>
-            <Link href="/terms" className="btn btn-ghost">code of conduct</Link>
             {conf.edition && <Tag tone="pink">{conf.edition}</Tag>}
           </div>
         </div>

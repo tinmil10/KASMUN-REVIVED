@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/supabase/server";
 import { MAX_COMMITTEE_PICKS, ROLES, questionsOf, type Role } from "@/lib/forms";
-import { ai, capacity, isAcceptingApplications, windows } from "@/lib/settings";
-import { judgeApplication } from "@/lib/ai";
-import { issueCode } from "@/lib/codes";
-import { openPayment } from "@/lib/payments";
-import { setPortalSession } from "@/lib/session";
+import { isAcceptingApplications, windows } from "@/lib/settings";
 import { clientIp, log } from "@/lib/audit";
 import { ConfigError } from "@/lib/env.server";
 
@@ -56,7 +52,7 @@ async function handle(req: Request) {
   const role = body.role as Role;
   const ip = clientIp(req);
 
-  const [win, caps] = await Promise.all([windows(), capacity()]);
+  const [win] = await Promise.all([windows()]);
   if (!isAcceptingApplications(win[role])) {
     return NextResponse.json({ error: "applications for this role are closed" }, { status: 403 });
   }
@@ -144,76 +140,17 @@ async function handle(req: Request) {
     subjectType: "application", subjectId: saved.id, detail: { role }, ip,
   });
 
-  /* ---------------------------------------------------------------- AI ---
-     Only roles the board has opted in auto-accept, and only upward: anything
-     the checker does not accept outright moves into the review queue, it never
-     rejects. If the checker fails for any reason the application simply waits
-     — an outage must not cost somebody their place. */
-  const aiCfg = await ai();
-  let accepted = false;
-  let code: string | null = null;
+  /* Every application waits for a person.
 
-  /* Delegates only. Chairs, admins, volunteers, media and booths are a
-     judgement about a person's role in running the conference, not something a
-     model should answer, so they are never checked — they are recorded and
-     wait for the board. This is enforced here rather than left to a setting,
-     so a stray checkbox cannot start judging someone it should not. */
-  const CHECKED_ROLES: Role[] = ["delegate"];
+     Nothing here decides anything. Applications used to be read by a model
+     that could accept a delegate outright; that is gone, so each one is
+     recorded and sits in the board's queue until a member of the board opens
+     it. "accepted" and "code" stay in the reply, always false and null, so the
+     form keeps its shape and tells the applicant their answers are in rather
+     than that they have a place. */
+  await log("system", "application.queued", {
+    subjectType: "application", subjectId: saved.id, detail: { role },
+  });
 
-  if (!CHECKED_ROLES.includes(role)) {
-    await log("system", "application.queued", {
-      subjectType: "application", subjectId: saved.id,
-      detail: { role, reason: "this role is reviewed by the board, never checked by the model" },
-    });
-  } else if (aiCfg.enabled && aiCfg.autoAcceptRoles.includes(role)) {
-    try {
-      const judged = await judgeApplication(role, answers, aiCfg);
-      if (judged) {
-        const seatsLeft = await roomFor(role, caps[role]);
-        const take = judged.verdict === "accept" && seatsLeft;
-
-        await db().from("applications").update({
-          ai_verdict: judged.verdict,
-          ai_rationale: judged.rationale,
-          ai_model: judged.model,
-          ai_at: new Date().toISOString(),
-          status: take ? "accepted" : "under_review",
-          ...(take ? { decided_by: "ai", decided_at: new Date().toISOString() } : {}),
-        }).eq("id", saved.id);
-
-        await log("ai", take ? "application.accepted" : "application.flagged", {
-          subjectType: "application", subjectId: saved.id,
-          detail: { role, verdict: judged.verdict, rationale: judged.rationale,
-                    flags: judged.flags, seatsLeft },
-        });
-
-        if (take) {
-          accepted = true;
-          code = (await issueCode(saved.id, role, "ai")).code;
-          await openPayment(saved.id, role);
-          await setPortalSession({ applicationId: saved.id, role, hint: code.slice(-2) });
-        }
-      }
-    } catch (e) {
-      console.error("checking failed", e);
-      await db().from("applications").update({ status: "under_review" }).eq("id", saved.id);
-      await log("system", "application.check_failed", {
-        subjectType: "application", subjectId: saved.id,
-        detail: { role, error: e instanceof Error ? e.message : String(e) },
-      });
-    }
-  }
-
-  return NextResponse.json({ ok: true, accepted, code, id: saved.id });
-}
-
-/** false once a role's cap is full, so the AI cannot oversell the room. */
-async function roomFor(role: Role, cap: number | null): Promise<boolean> {
-  if (cap == null) return true;
-  const { count } = await db()
-    .from("applications")
-    .select("id", { count: "exact", head: true })
-    .eq("role", role)
-    .eq("status", "accepted");
-  return (count ?? 0) < cap;
+  return NextResponse.json({ ok: true, accepted: false, code: null, id: saved.id });
 }

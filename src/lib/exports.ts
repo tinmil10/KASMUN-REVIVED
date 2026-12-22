@@ -26,13 +26,12 @@ type Row = {
   answers: Record<string, string | string[]> | null;
   files: { qid: string; name: string }[] | null;
   committee_prefs: string[] | null;
-  ai_verdict: string | null;
   decided_by: string | null;
   decided_at: string | null;
   created_at: string;
 };
 
-const CORE = ["submitted", "status", "decided by", "decided at", "checker", "payment"];
+const CORE = ["submitted", "status", "decided by", "decided at", "payment"];
 
 /** A table per role, in the order the roles are listed on the site.
     `only` is the caller's allowed roles — never a default of "all", so a
@@ -46,7 +45,7 @@ export async function exportSheets(only: readonly Role[]): Promise<Sheet[]> {
   const [apps, pays, coms] = await Promise.all([
     db()
       .from("applications")
-      .select("id, role, status, full_name, email, phone, school, answers, files, committee_prefs, ai_verdict, decided_by, decided_at, created_at")
+      .select("id, role, status, full_name, email, phone, school, answers, files, committee_prefs, decided_by, decided_at, created_at")
       .in("role", roles)
       .order("created_at", { ascending: true }),
     db().from("payments").select("application_id, status"),
@@ -87,7 +86,6 @@ export async function exportSheets(only: readonly Role[]): Promise<Sheet[]> {
             r.status,
             r.decided_by ?? "",
             r.decided_at ?? "",
-            r.ai_verdict ?? "",
             payment.get(r.id) ?? "",
             ...answered,
             (r.files ?? []).map((f) => f.name).join(", "),

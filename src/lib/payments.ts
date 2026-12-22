@@ -10,6 +10,13 @@ import type { Role } from "@/lib/forms";
    board's own accept button. */
 export async function openPayment(applicationId: string, role: Role) {
   const pay = await payment();
+
+  /* Payments are switched off entirely: applications are taken and places are
+     given out, and nobody is asked to transfer anything. No row is opened, so
+     the portal has no payment to show and the board's ledger stays empty
+     rather than filling with debts nobody is being asked to settle. */
+  if (!pay.enabled) return;
+
   const amount = pay.fees?.[role] ?? 0;
   const free = isFree(pay, role);
 

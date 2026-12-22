@@ -83,7 +83,7 @@ export const CODE_PREFIX: Record<Role, string> = {
   booth: "KAS-BTH",
 };
 
-const GENDER = ["Male", "Female", "Prefer not to say"];
+const GENDER = ["Male", "Female"];
 const GRADE = ["7", "8", "9", "10", "11", "12", "University", "Other"];
 
 /* The agreement is the same on every form that carries one: one tick, the
@@ -174,7 +174,7 @@ const admin: FormItem[] = [
   { id: "school", q: "School name", type: "text", req: true },
   { id: "email",  q: "Email",       type: "text", req: true },
   { id: "phone",  q: "Phone number", type: "text", req: true },
-  { id: "avail",  q: "Are you capable of attending the two days of the summit plus the training day?", type: "select", options: ["Yes, all three days", "Partially", "No"], req: true },
+  { id: "avail",  q: "Are you capable of attending all four days — the three days of the summit plus the training day?", type: "select", options: ["Yes, all four days", "Partially", "No"], req: true },
 
   { sec: "Experience" },
   { id: "exp",      q: "List your past conferences and proof of attendance", type: "textarea", req: true },
@@ -203,7 +203,7 @@ const volunteer: FormItem[] = [
   { id: "school", q: "School name", type: "text", req: true },
   { id: "email",  q: "Email",       type: "text", req: true },
   { id: "phone",  q: "Phone number", type: "text", req: true },
-  { id: "avail",  q: "Are you capable of attending the two days of the summit plus the training day?", type: "select", options: ["Yes, all three days", "Partially", "No"], req: true },
+  { id: "avail",  q: "Are you capable of attending the three days of the summit plus the training day?", type: "select", options: ["Yes, all four days", "Partially", "No"], req: true },
 
   { sec: "Experience" },
   { id: "exp",      q: "List any past conferences, events or volunteering you have taken part in, and proof where you have it", type: "textarea", req: true },
@@ -231,7 +231,7 @@ const media: FormItem[] = [
   { id: "school", q: "School name", type: "text", req: true },
   { id: "email",  q: "Email",       type: "text", req: true },
   { id: "phone",  q: "Phone number", type: "text", req: true },
-  { id: "avail",  q: "Can you attend both summit days?", type: "select", options: ["Yes", "Partially", "No"], req: true },
+  { id: "avail",  q: "Can you attend all three summit days?", type: "select", options: ["Yes", "Partially", "No"], req: true },
 
   { sec: "Craft" },
   { id: "focus",  q: "What's your focus?", type: "select", options: ["Photography", "Videography", "Graphic design", "Writing / press", "Mixed"], req: true },

@@ -53,10 +53,6 @@ export async function GET() {
         if (n === 0) throw new Error("no committees are active — the delegate form has nothing to offer");
         return `${n} committees on the delegate form`;
       }],
-      ["scoring", async () => {
-        const { probeScoring } = await import("@/lib/ai");
-        return await probeScoring();
-      }],
       ["sessions", async () => {
         const { signToken, readToken } = await import("@/lib/crypto");
         const t = signToken({ probe: true }, 30);

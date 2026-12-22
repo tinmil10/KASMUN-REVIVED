@@ -58,7 +58,7 @@ export default async function ApplyRole({ params }: { params: Promise<{ role: st
 
         <SystemLine className="mt-5 max-w-xl">{info.blurb.toLowerCase()}</SystemLine>
 
-        {(free || fee > 0) && (
+        {pay.enabled && (free || fee > 0) && (
           <div className="panel mt-7 flex flex-wrap items-baseline gap-x-4 gap-y-1 p-4 sm:p-5">
             <span className="t-label text-[11px] text-lilac">
               {free ? "taking part costs" : "application fee"}

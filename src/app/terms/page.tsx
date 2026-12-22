@@ -321,11 +321,31 @@ const ARTICLES: Article[] = [
         sub: "11.3 Dress code",
         text: "All participants must follow the conference dress code and venue regulations:",
         points: [
-          "Female participants: a neutral-coloured abaya and hijab.",
+          "Female participants: a dark-coloured abaya and hijab.",
           "Male participants: thobes or suits.",
           "Clothing must be clean, appropriately fitted, and not transparent. It must not carry offensive slogans, logos, or imagery.",
           "This dress code applies to all participants, including delegates, chairs, admins, photographers, and Executive Board members.",
         ],
+      },
+    ],
+  },
+  {
+    no: "XII",
+    title: "Fees & refunds",
+    blocks: [
+      {
+        sub: "12.1 Fees are not refunded",
+        text: "All fees paid to KASMUN REVIVED are non-refundable.",
+        points: [
+          "A payment, once made, is not returned in whole or in part.",
+          "This includes withdrawal after acceptance, failure to attend, late arrival, early departure, and removal from the conference under Article IX.",
+          "A fee is a fee and not a deposit. It is not held against attendance and it is not returned afterwards.",
+          "A paid place may not be transferred to another person without the written approval of the Executive Board.",
+        ],
+      },
+      {
+        sub: "12.2 Cancellation by the conference",
+        text: "Should KASMUN REVIVED cancel the conference in its entirety before it begins, the Executive Board will state publicly how paid fees are to be handled. No other circumstance gives rise to a refund.",
       },
     ],
   },
