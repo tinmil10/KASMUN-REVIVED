@@ -321,8 +321,10 @@ const ARTICLES: Article[] = [
         sub: "11.3 Dress code",
         text: "All participants must follow the conference dress code and venue regulations:",
         points: [
-          "Female participants: a dark-coloured abaya and hijab.",
-          "Male participants: thobes or suits.",
+          "Female participants: a dark abaya and hijab. This is mandatory for every female participant, in every role, throughout the conference. There is no alternative.",
+          "Male participants: a thobe or a suit.",
+          "Male administrators and volunteers: a white thobe. This is mandatory for these two roles and a suit is not an alternative, so that the people running the conference can be identified on sight by participants and by venue staff.",
+          "Female administrators and volunteers wear the dark abaya required above. The white thobe requirement does not apply to them.",
           "Clothing must be clean, appropriately fitted, and not transparent. It must not carry offensive slogans, logos, or imagery.",
           "This dress code applies to all participants, including delegates, chairs, admins, photographers, and Executive Board members.",
         ],
