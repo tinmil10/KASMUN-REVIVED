@@ -97,6 +97,18 @@ const AGREE: Question = {
   link: { href: "/terms", text: "terms and conditions" },
 };
 
+/* The booth form is bilingual and addresses a brand rather than a person, so
+   it carries the same agreement in the plural. The link rides on the English
+   line, as every other piece of markup on this form does. */
+const AGREE_BOOTH: Question = {
+  id: "agree",
+  q: "We agree to all the {link} and understand that failure to follow them may lead to disqualification or, in severe cases, removal from the event.",
+  qAr: "نوافق على جميع الشروط والأحكام ومدونة السلوك، ونفهم أن عدم الالتزام بها قد يؤدي إلى الاستبعاد أو، في الحالات الشديدة، الإخراج من الفعالية.",
+  type: "checkbox",
+  req: true,
+  link: { href: "/terms", text: "terms and conditions" },
+};
+
 const COMMITTEE_PREF: Question = {
   id: "compref",
   q: `Which committees would you like to sit on? Pick up to ${MAX_COMMITTEE_PICKS}.`,
@@ -191,7 +203,8 @@ const admin: FormItem[] = [
   { id: "dietary",  q: "Any dietary restrictions or allergies?", type: "textarea", req: true },
   { id: "emerg",    q: "Emergency contact name & number", type: "text", req: true },
 
-  { sec: "Photo" },
+  { sec: "Agreement" },
+  AGREE,
 ];
 
 /* The admin set, moved across to volunteering. */
@@ -220,7 +233,8 @@ const volunteer: FormItem[] = [
   { id: "dietary",  q: "Any dietary restrictions or allergies?", type: "textarea", req: true },
   { id: "emerg",    q: "Emergency contact name & number", type: "text", req: true },
 
-  { sec: "Photo" },
+  { sec: "Agreement" },
+  AGREE,
 ];
 
 const media: FormItem[] = [
@@ -248,7 +262,8 @@ const media: FormItem[] = [
   { id: "dietary", q: "Any dietary restrictions or allergies?", type: "textarea", req: true },
   { id: "emerg",  q: "Emergency contact name & number", type: "text", req: true },
 
-  { sec: "Photo" },
+  { sec: "Agreement" },
+  AGREE,
 ];
 
 const booth: FormItem[] = [
@@ -322,6 +337,7 @@ const booth: FormItem[] = [
   { id: "agree_safety", q: "Do you agree to the safety, hygiene and operational guidelines above?", qAr: "هل توافقون على إرشادات السلامة والنظافة والتشغيل أعلاه؟", type: "select", req: true, options: ["Yes, we agree — نعم، نوافق"] },
   { id: "agree_bring",  q: "Do you confirm you will bring and set up your own booth structure and equipment?", qAr: "هل تؤكدون إحضار وتركيب هيكل الكشك والمعدات الخاصة بكم؟", type: "select", req: true, options: ["Yes, we confirm — نعم، نؤكد"] },
   { id: "agree_alloc",  q: "Do you acknowledge that booth placement and final approval are subject to the Finance & Sponsorship Department?", qAr: "هل تقرّون بأن موقع الكشك والموافقة النهائية يخضعان لإدارة المالية والرعاية؟", type: "select", req: true, options: ["Yes, we acknowledge — نعم، نقرّ"] },
+  AGREE_BOOTH,
   { id: "signature",    q: "Digital signature — type the full name of the person confirming above", qAr: "التوقيع الإلكتروني — اكتب الاسم الكامل للشخص المؤكد أعلاه", type: "text", req: true },
 ];
 
